@@ -127,7 +127,7 @@ model RolePermission {
 
 model AuditLog {
   id          String   @id @default(uuid()) @db.Uuid
-  actorId     String?  @map("acteur_id") @db.Uuid // <-- Ajout de @db.Uuid
+  actorId     String?  @map("acteur_id") @db.Uuid
   action      String
   targetType  String?  @map("cible_type")
   targetId    String?  @map("cible_id")
@@ -136,7 +136,8 @@ model AuditLog {
   
   createdAt   DateTime @default(now()) @map("horodatage")
 
-  actor       User?    @relation(fields: [actorId], references: [id])
+  // RG48 : Immuabilité. Si on essaie de supprimer l'acteur, la base de données refusera.
+  actor       User?    @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("journal_audit")
 }

@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength, IsEnum } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MinLength, IsIn } from 'class-validator';
 import { GlobalRole } from '@prisma/client';
 
 export class RegisterDto {
@@ -20,8 +20,9 @@ export class RegisterDto {
 
   @IsString()
   @IsNotEmpty()
-  profileType: string; // 'eleve', 'etudiant', etc.
+  profileType: string;
 
-  @IsEnum(GlobalRole, { message: 'Le rôle global est invalide' })
+  // On n'accepte que USER et CLIENT_ADMIN à l'inscription publique
+  @IsIn([GlobalRole.USER, GlobalRole.CLIENT_ADMIN], { message: 'Le rôle global est invalide' })
   globalRole: GlobalRole;
 }

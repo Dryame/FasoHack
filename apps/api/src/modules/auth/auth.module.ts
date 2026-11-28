@@ -3,12 +3,18 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 
+// Vérification stricte au démarrage
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret) {
+  throw new Error('ERREUR FATALE DE SÉCURITÉ : La variable JWT_SECRET est introuvable dans le fichier .env');
+}
+
 @Module({
   imports: [
     JwtModule.register({
       global: true,
-      secret: process.env.JWT_SECRET || 'secret_par_defaut_a_changer_absolument',
-      signOptions: { expiresIn: '1d' }, // Le jeton expire après 24h
+      secret: jwtSecret,
+      signOptions: { expiresIn: '1d' },
     }),
   ],
   controllers: [AuthController],
