@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// 1. IDENTITÉ ET ACCÈS (Chapitre 9.2)
+// ==========================================
+
+enum GlobalRole {
+  USER
+  CLIENT_ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+model User {
+  id                String     @id @default(uuid()) @db.Uuid
+  email             String     @unique
+  emailHash         String     @unique @map("email_hash")
+  passwordHash      String     @map("mot_de_passe_hash")
+  globalRole        GlobalRole @default(USER) @map("role_global")
+  status            UserStatus @default(PENDING_VERIFICATION)
+  
+  twoFactorEnabled  Boolean    @default(false) @map("double_facteur_actif")
+  twoFactorSecret   String?    @map("secret_totp_chiffre")
+  
+  preferredLanguage String     @default("fr") @map("langue_preferee")
+  
+  createdAt         DateTime   @default(now()) @map("cree_le")
+  updatedAt         DateTime   @updatedAt @map("mis_a_jour_le")
+  deletedAt         DateTime?  @map("supprime_le")
+
+  profile           Profile?
+  sessions          Session[]
+  auditLogs         AuditLog[]
+
+  @@map("utilisateurs")
+}
+
+model Profile {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @unique @map("utilisateur_id") @db.Uuid // <-- Ajout de @db.Uuid
+  firstName     String   @map("prenom")
+  lastName      String   @map("nom")
+  profileType   String   @map("type_profil")
+  institution   String?  @map("etablissement")
+  city          String?  @map("ville")
+  bio           String?  @db.Text
+
+  createdAt     DateTime @default(now()) @map("cree_le")
+  updatedAt     DateTime @updatedAt @map("mis_a_jour_le")
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profils")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("utilisateur_id") @db.Uuid // <-- Ajout de @db.Uuid
+  tokenHash    String   @unique @map("jeton_hash")
+  expiresAt    DateTime @map("expire_le")
+  revokedAt    DateTime? @map("revoquee_le")
+  
+  createdAt    DateTime @default(now()) @map("cree_le")
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// ==========================================
+// RÔLES ET PERMISSIONS
+// ==========================================
+
+enum Scope {
+  EQUIPE
+  HACKATHON
+  ORGANISATION
+}
+
+model Permission {
+  id        String @id @default(uuid()) @db.Uuid
+  code      String @unique
+  scope     Scope
+
+  roles     RolePermission[]
+
+  @@map("permissions")
+}
+
+model ContextualRole {
+  id        String @id @default(uuid()) @db.Uuid
+  label     String @map("libelle")
+  scope     Scope
+
+  permissions RolePermission[]
+
+  @@map("roles_contextuels")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid // <-- Ajout de @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid // <-- Ajout de @db.Uuid
+
+  role         ContextualRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission      @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// ==========================================
+// AUDIT
+// ==========================================
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorId     String?  @map("acteur_id") @db.Uuid // <-- Ajout de @db.Uuid
+  action      String
+  targetType  String?  @map("cible_type")
+  targetId    String?  @map("cible_id")
+  reason      String?  @map("motif") @db.Text
+  ipAddress   String?  @map("adresse_ip")
+  
+  createdAt   DateTime @default(now()) @map("horodatage")
+
+  actor       User?    @relation(fields: [actorId], references: [id])
+
+  @@map("journal_audit")
+}
