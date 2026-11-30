@@ -6,3 +6,8 @@ body {
   background-color: #f9fafb;
   color: #111827;
 }
+
+.mask-image-gradient {
+  mask-image: linear-gradient(to top, black 50%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, black 50%, transparent 100%);
+}
