@@ -1,28 +1,34 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, Logger } from '@nestjs/common';
+import * as cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const logger = new Logger('Bootstrap');
 
-  // Préfixe global pour l'API (ex: /api/v1/auth)
+  // Configuration globale de l'API
   app.setGlobalPrefix('api/v1');
+  app.use(cookieParser());
 
-  // Activer CORS pour permettre au frontend (Next.js) de communiquer avec l'API
+  // Activation de CORS pour le frontend (à externaliser dans la configuration plus tard)
   app.enableCors({
-    origin: 'http://localhost:3000', 
-    credentials: true, 
+    origin: 'http://localhost:3000',
+    credentials: true,
   });
 
-  // Validation automatique des données entrantes
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    forbidNonWhitelisted: true,
-    transform: true,
-  }));
+  // Validation stricte des données entrantes (basée sur les DTOs)
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
   const port = process.env.PORT || 3001;
   await app.listen(port);
-  console.log(`🚀 API FasoHack démarrée sur : http://localhost:${port}/api/v1`);
+
+  logger.log(`API FasoHack démarrée sur le port ${port}`);
 }
 bootstrap();

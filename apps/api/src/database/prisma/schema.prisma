@@ -8,7 +8,7 @@ datasource db {
 }
 
 // ==========================================
-// 1. IDENTITÉ ET ACCÈS (Chapitre 9.2)
+// ENUMS
 // ==========================================
 
 enum GlobalRole {
@@ -23,76 +23,89 @@ enum UserStatus {
   PENDING_VERIFICATION
 }
 
+enum ProfileType {
+  STUDENT
+  PUPIL
+  SELF_TAUGHT
+  STARTUP
+}
+
+enum Scope {
+  TEAM
+  HACKATHON
+  ORGANIZATION
+  PLATFORM
+}
+
+// ==========================================
+// IDENTITÉ ET ACCÈS
+// ==========================================
+
 model User {
-  id                String     @id @default(uuid()) @db.Uuid
-  email             String     @unique
-  emailHash         String     @unique @map("email_hash")
-  passwordHash      String     @map("mot_de_passe_hash")
-  globalRole        GlobalRole @default(USER) @map("role_global")
-  status            UserStatus @default(PENDING_VERIFICATION)
+  id                String       @id @default(uuid()) @db.Uuid
+  email             String       @unique
+  emailHash         String       @unique @map("email_hash")
+  passwordHash      String       @map("password_hash")
+  globalRole        GlobalRole   @default(USER) @map("global_role")
+  status            UserStatus   @default(PENDING_VERIFICATION)
   
-  twoFactorEnabled  Boolean    @default(false) @map("double_facteur_actif")
-  twoFactorSecret   String?    @map("secret_totp_chiffre")
+  twoFactorEnabled  Boolean      @default(false) @map("two_factor_enabled")
+  twoFactorSecret   String?      @map("two_factor_secret")
   
-  preferredLanguage String     @default("fr") @map("langue_preferee")
+  preferredLanguage String       @default("fr") @map("preferred_language")
   
-  createdAt         DateTime   @default(now()) @map("cree_le")
-  updatedAt         DateTime   @updatedAt @map("mis_a_jour_le")
-  deletedAt         DateTime?  @map("supprime_le")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  deletedAt         DateTime?    @map("deleted_at")
 
   profile           Profile?
   sessions          Session[]
   auditLogs         AuditLog[]
 
-  @@map("utilisateurs")
+  @@index([deletedAt])
+  @@map("users")
 }
 
 model Profile {
-  id            String   @id @default(uuid()) @db.Uuid
-  userId        String   @unique @map("utilisateur_id") @db.Uuid // <-- Ajout de @db.Uuid
-  firstName     String   @map("prenom")
-  lastName      String   @map("nom")
-  profileType   String   @map("type_profil")
-  institution   String?  @map("etablissement")
-  city          String?  @map("ville")
-  bio           String?  @db.Text
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String      @unique @map("user_id") @db.Uuid
+  firstName     String      @map("first_name")
+  lastName      String      @map("last_name")
+  profileType   ProfileType @map("profile_type")
+  institution   String?
+  city          String?
+  bio           String?     @db.Text
 
-  createdAt     DateTime @default(now()) @map("cree_le")
-  updatedAt     DateTime @updatedAt @map("mis_a_jour_le")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
 
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@map("profils")
+  @@map("profiles")
 }
 
 model Session {
-  id           String   @id @default(uuid()) @db.Uuid
-  userId       String   @map("utilisateur_id") @db.Uuid // <-- Ajout de @db.Uuid
-  tokenHash    String   @unique @map("jeton_hash")
-  expiresAt    DateTime @map("expire_le")
-  revokedAt    DateTime? @map("revoquee_le")
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
   
-  createdAt    DateTime @default(now()) @map("cree_le")
+  createdAt    DateTime  @default(now()) @map("created_at")
 
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("sessions")
 }
 
 // ==========================================
-// RÔLES ET PERMISSIONS
+// RÔLES ET PERMISSIONS (RG65)
 // ==========================================
 
-enum Scope {
-  EQUIPE
-  HACKATHON
-  ORGANISATION
-}
-
 model Permission {
-  id        String @id @default(uuid()) @db.Uuid
-  code      String @unique
+  id        String           @id @default(uuid()) @db.Uuid
+  code      String           @unique
   scope     Scope
 
   roles     RolePermission[]
@@ -101,43 +114,43 @@ model Permission {
 }
 
 model ContextualRole {
-  id        String @id @default(uuid()) @db.Uuid
-  label     String @map("libelle")
-  scope     Scope
+  id          String           @id @default(uuid()) @db.Uuid
+  label       String
+  scope       Scope
 
   permissions RolePermission[]
 
-  @@map("roles_contextuels")
+  @@map("contextual_roles")
 }
 
 model RolePermission {
-  roleId       String @map("role_id") @db.Uuid // <-- Ajout de @db.Uuid
-  permissionId String @map("permission_id") @db.Uuid // <-- Ajout de @db.Uuid
+  roleId       String         @map("role_id") @db.Uuid
+  permissionId String         @map("permission_id") @db.Uuid
 
   role         ContextualRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission   Permission      @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  permission   Permission     @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
   @@map("role_permissions")
 }
 
 // ==========================================
-// AUDIT
+// JOURNAL D'AUDIT (RG48)
 // ==========================================
 
 model AuditLog {
   id          String   @id @default(uuid()) @db.Uuid
-  actorId     String?  @map("acteur_id") @db.Uuid
+  actorId     String?  @map("actor_id") @db.Uuid
   action      String
-  targetType  String?  @map("cible_type")
-  targetId    String?  @map("cible_id")
-  reason      String?  @map("motif") @db.Text
-  ipAddress   String?  @map("adresse_ip")
+  targetType  String?  @map("target_type")
+  targetId    String?  @map("target_id")
+  reason      String?
+  ipAddress   String?  @map("ip_address")
   
-  createdAt   DateTime @default(now()) @map("horodatage")
+  createdAt   DateTime @default(now()) @map("created_at")
 
-  // RG48 : Immuabilité. Si on essaie de supprimer l'acteur, la base de données refusera.
+  // RG48 : Restrict empêche la suppression physique d'un acteur lié à un log
   actor       User?    @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@map("journal_audit")
+  @@map("audit_logs")
 }
