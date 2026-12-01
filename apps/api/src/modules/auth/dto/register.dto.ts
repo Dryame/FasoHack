@@ -1,26 +1,52 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength, IsIn, IsEnum } from 'class-validator';
-import { GlobalRole, ProfileType } from '@prisma/client';
+import { GlobalRole, LanguageCode, ProfileType } from '@prisma/client';
+import {
+  Equals,
+  IsBoolean,
+  IsEmail,
+  IsEnum,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class RegisterDto {
   @IsEmail({}, { message: "L'adresse e-mail est invalide" })
   @IsNotEmpty()
-  email: string;
+  email!: string;
 
   @IsString()
   @MinLength(8, { message: 'Le mot de passe doit contenir au moins 8 caractères' })
-  password: string;
+  @MaxLength(128)
+  password!: string;
 
   @IsString()
   @IsNotEmpty()
-  firstName: string;
+  @MaxLength(80)
+  firstName!: string;
 
   @IsString()
   @IsNotEmpty()
-  lastName: string;
+  @MaxLength(80)
+  lastName!: string;
 
   @IsEnum(ProfileType, { message: 'Le type de profil est invalide' })
-  profileType: ProfileType;
+  profileType!: ProfileType;
 
   @IsIn([GlobalRole.USER, GlobalRole.CLIENT_ADMIN], { message: 'Le rôle global est invalide' })
-  globalRole: GlobalRole;
+  globalRole!: GlobalRole;
+
+  @IsOptional()
+  @IsEnum(LanguageCode, { message: 'Langue supportée : FR ou EN' })
+  preferredLanguage?: LanguageCode;
+
+  @IsBoolean()
+  @Equals(true, { message: "Vous devez accepter les conditions d'utilisation" })
+  termsAccepted!: boolean;
+
+  @IsBoolean()
+  @Equals(true, { message: 'Vous devez accepter le traitement de vos données personnelles' })
+  privacyAccepted!: boolean;
 }

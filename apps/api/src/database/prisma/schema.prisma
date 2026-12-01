@@ -37,120 +37,1032 @@ enum Scope {
   PLATFORM
 }
 
+enum OrganizationType {
+  UNIVERSITY
+  COMPANY
+  STARTUP
+  OTHER
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum LanguageCode {
+  FR
+  EN
+}
+
+enum LocationMode {
+  ONSITE
+  ONLINE
+  HYBRID
+}
+
+enum HackathonStatus {
+  DRAFT
+  PUBLISHED
+  REGISTRATION_OPEN
+  IN_PROGRESS
+  EVALUATION
+  CLOSED
+  RESULTS_PUBLISHED
+  ARCHIVED
+  CANCELLED
+}
+
+enum JuryAssignmentMode {
+  ALL
+  MANUAL
+}
+
+enum HackathonMemberRole {
+  ORGANIZER
+  JURY
+  MENTOR
+}
+
+enum TeamMemberStatus {
+  ACTIVE
+  LEFT
+  REMOVED
+}
+
+enum InvitationStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+  EXHAUSTED
+}
+
+enum ParticipationStatus {
+  REGISTERED
+  WAITLISTED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  CANCELLED
+}
+
+enum ProjectVisibility {
+  PRIVATE
+  TEAM
+  PUBLIC
+}
+
+enum SubmissionStatus {
+  NOT_SUBMITTED
+  SUBMITTED
+  NOT_SUBMITTED_AFTER_DEADLINE
+  LOCKED
+}
+
+enum FileScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  ERROR
+}
+
+enum SupportRequestStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CANCELLED
+}
+
+enum AnnouncementTarget {
+  ALL
+  ACCEPTED
+  WAITLISTED
+}
+
+enum NotificationChannelType {
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  RETRYING
+}
+
+enum TokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  CHANNEL_VERIFICATION
+}
+
+enum ContentReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+  ACTIONED
+}
+
 // ==========================================
-// IDENTITÉ ET ACCÈS
+// IDENTITÉ, SESSIONS, PERMISSIONS ET AUDIT
 // ==========================================
 
 model User {
-  id                String       @id @default(uuid()) @db.Uuid
-  email             String       @unique
-  emailHash         String       @unique @map("email_hash")
-  passwordHash      String       @map("password_hash")
-  globalRole        GlobalRole   @default(USER) @map("global_role")
-  status            UserStatus   @default(PENDING_VERIFICATION)
-  
-  twoFactorEnabled  Boolean      @default(false) @map("two_factor_enabled")
-  twoFactorSecret   String?      @map("two_factor_secret")
-  
-  preferredLanguage String       @default("fr") @map("preferred_language")
-  
-  createdAt         DateTime     @default(now()) @map("created_at")
-  updatedAt         DateTime     @updatedAt @map("updated_at")
-  deletedAt         DateTime?    @map("deleted_at")
+  id                       String       @id @default(uuid()) @db.Uuid
+  email                    String       @unique
+  emailHash                String       @unique @map("email_hash")
+  passwordHash             String       @map("password_hash")
+  globalRole               GlobalRole   @default(USER) @map("global_role")
+  status                   UserStatus   @default(PENDING_VERIFICATION)
+  twoFactorEnabled         Boolean      @default(false) @map("two_factor_enabled")
+  twoFactorSecretEncrypted String?      @map("two_factor_secret_encrypted")
+  twoFactorKeyVersion      Int          @default(1) @map("two_factor_key_version")
+  failedLoginAttempts      Int          @default(0) @map("failed_login_attempts")
+  lockedUntil              DateTime?    @map("locked_until")
+  preferredLanguage        LanguageCode @default(FR) @map("preferred_language")
+  termsAcceptedAt          DateTime?    @map("terms_accepted_at")
+  privacyAcceptedAt        DateTime?    @map("privacy_accepted_at")
+  createdAt                DateTime     @default(now()) @map("created_at")
+  updatedAt                DateTime     @updatedAt @map("updated_at")
+  deletedAt                DateTime?    @map("deleted_at")
 
-  profile           Profile?
-  sessions          Session[]
-  auditLogs         AuditLog[]
+  profile                   Profile?
+  sessions                  Session[]
+  verificationTokens        VerificationToken[]
+  backupCodes               TwoFactorBackupCode[]
+  auditLogs                 AuditLog[]
+  organizationMemberships   OrganizationMember[]
+  hackathonMemberships      HackathonMember[]
+  teamMemberships           TeamMember[]
+  createdInvitations        Invitation[]
+  invitationUsages          InvitationUsage[]
+  participationMemberships  ParticipationMember[]
+  validatedParticipations   Participation[]                @relation("ValidatedParticipations")
+  decidedParticipations     Participation[]                @relation("DecidedParticipations")
+  authoredSubmissions       Submission[]
+  announcements             HackathonAnnouncement[]
+  checkins                  Checkin[]                      @relation("UserCheckins")
+  performedCheckins         Checkin[]                      @relation("PerformedCheckins")
+  supportRequests           SupportRequest[]
+  channels                  UserChannel[]
+  notificationPreferences   NotificationPreference[]
+  opportunitySubscriptions  OpportunityAlertSubscription[]
+  notifications             Notification[]
+  submittedReports          ContentReport[]                @relation("SubmittedReports")
+  handledReports            ContentReport[]                @relation("HandledReports")
+  updatedPlatformSettings   PlatformSetting[]
 
   @@index([deletedAt])
   @@map("users")
 }
 
 model Profile {
-  id            String      @id @default(uuid()) @db.Uuid
-  userId        String      @unique @map("user_id") @db.Uuid
-  firstName     String      @map("first_name")
-  lastName      String      @map("last_name")
-  profileType   ProfileType @map("profile_type")
-  institution   String?
-  city          String?
-  bio           String?     @db.Text
+  id                String      @id @default(uuid()) @db.Uuid
+  userId            String      @unique @map("user_id") @db.Uuid
+  firstName         String      @map("first_name")
+  lastName          String      @map("last_name")
+  profileType       ProfileType @map("profile_type")
+  institution       String?
+  city              String?
+  bio               String?     @db.Text
+  avatarUrl         String?     @map("avatar_url")
+  isPubliclyVisible Boolean     @default(true) @map("is_publicly_visible")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
 
-  createdAt     DateTime    @default(now()) @map("created_at")
-  updatedAt     DateTime    @updatedAt @map("updated_at")
-
-  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("profiles")
 }
 
 model Session {
-  id           String    @id @default(uuid()) @db.Uuid
-  userId       String    @map("user_id") @db.Uuid
-  tokenHash    String    @unique @map("token_hash")
-  expiresAt    DateTime  @map("expires_at")
-  revokedAt    DateTime? @map("revoked_at")
-  
-  createdAt    DateTime  @default(now()) @map("created_at")
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  userAgent String?   @map("user_agent")
+  ipAddress String?   @map("ip_address")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
 
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("sessions")
 }
 
-// ==========================================
-// RÔLES ET PERMISSIONS (RG65)
-// ==========================================
+model VerificationToken {
+  id            String                   @id @default(uuid()) @db.Uuid
+  userId        String                   @map("user_id") @db.Uuid
+  purpose       TokenPurpose
+  tokenHash     String                   @unique @map("token_hash")
+  targetChannel NotificationChannelType? @map("target_channel")
+  expiresAt     DateTime                 @map("expires_at")
+  usedAt        DateTime?                @map("used_at")
+  createdAt     DateTime                 @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("verification_tokens")
+}
+
+model TwoFactorBackupCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("two_factor_backup_codes")
+}
 
 model Permission {
-  id        String           @id @default(uuid()) @db.Uuid
-  code      String           @unique
-  scope     Scope
+  id          String  @id @default(uuid()) @db.Uuid
+  code        String  @unique
+  scope       Scope
+  description String?
 
-  roles     RolePermission[]
+  rolePermissions         RolePermission[]
+  organizationPermissions OrganizationMemberPermission[]
+  hackathonPermissions    HackathonMemberPermission[]
+  teamPermissions         TeamMemberPermission[]
 
   @@map("permissions")
 }
 
 model ContextualRole {
-  id          String           @id @default(uuid()) @db.Uuid
-  label       String
-  scope       Scope
+  id       String  @id @default(uuid()) @db.Uuid
+  code     String  @unique
+  label    String
+  scope    Scope
+  isSystem Boolean @default(true) @map("is_system")
 
-  permissions RolePermission[]
+  permissions         RolePermission[]
+  organizationMembers OrganizationMember[]
+  hackathonMembers    HackathonMember[]
+  teamMembers         TeamMember[]
 
   @@map("contextual_roles")
 }
 
 model RolePermission {
-  roleId       String         @map("role_id") @db.Uuid
-  permissionId String         @map("permission_id") @db.Uuid
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
 
-  role         ContextualRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission   Permission     @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role       ContextualRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission     @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
   @@map("role_permissions")
 }
 
-// ==========================================
-// JOURNAL D'AUDIT (RG48)
-// ==========================================
-
 model AuditLog {
-  id          String   @id @default(uuid()) @db.Uuid
-  actorId     String?  @map("actor_id") @db.Uuid
-  action      String
-  targetType  String?  @map("target_type")
-  targetId    String?  @map("target_id")
-  reason      String?
-  ipAddress   String?  @map("ip_address")
-  
-  createdAt   DateTime @default(now()) @map("created_at")
+  id             String   @id @default(uuid()) @db.Uuid
+  actorId        String?  @map("actor_id") @db.Uuid
+  action         String
+  targetType     String?  @map("target_type")
+  targetId       String?  @map("target_id")
+  organizationId String?  @map("organization_id") @db.Uuid
+  reason         String?
+  metadata       Json?
+  ipAddress      String?  @map("ip_address")
+  createdAt      DateTime @default(now()) @map("created_at")
 
   // RG48 : Restrict empêche la suppression physique d'un acteur lié à un log
-  actor       User?    @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor        User?         @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  @@index([actorId])
+  @@index([organizationId])
+  @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ==========================================
+// ORGANISATIONS
+// ==========================================
+
+model Organization {
+  id               String             @id @default(uuid()) @db.Uuid
+  name             String
+  slug             String             @unique
+  type             OrganizationType
+  description      String?            @db.Text
+  logoUrl          String?            @map("logo_url")
+  contactEmail     String?            @map("contact_email")
+  websiteUrl       String?            @map("website_url")
+  status           OrganizationStatus @default(ACTIVE)
+  suspensionReason String?            @map("suspension_reason")
+  suspendedAt      DateTime?          @map("suspended_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  members    OrganizationMember[]
+  hackathons Hackathon[]
+  auditLogs  AuditLog[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id               String   @id @default(uuid()) @db.Uuid
+  organizationId   String   @map("organization_id") @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  contextualRoleId String   @map("contextual_role_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organization   Organization                   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contextualRole ContextualRole                 @relation(fields: [contextualRoleId], references: [id], onDelete: Restrict)
+  permissions    OrganizationMemberPermission[]
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("organization_members")
+}
+
+model OrganizationMemberPermission {
+  memberId     String @map("member_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  member     OrganizationMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  permission Permission         @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, permissionId])
+  @@map("organization_member_permissions")
+}
+
+// ==========================================
+// HACKATHONS ET ORGANISATION D'ÉVÉNEMENT
+// ==========================================
+
+model Hackathon {
+  id                        String             @id @default(uuid()) @db.Uuid
+  organizationId            String             @map("organization_id") @db.Uuid
+  sourceHackathonId         String?            @map("source_hackathon_id") @db.Uuid
+  slug                      String             @unique
+  primaryLanguage           LanguageCode       @default(FR) @map("primary_language")
+  locationMode              LocationMode       @default(ONSITE) @map("location_mode")
+  location                  String?
+  bannerUrl                 String?            @map("banner_url")
+  status                    HackathonStatus    @default(DRAFT)
+  isSuspended               Boolean            @default(false) @map("is_suspended")
+  suspensionReason          String?            @map("suspension_reason")
+  suspendedAt               DateTime?          @map("suspended_at")
+  cancellationReason        String?            @map("cancellation_reason")
+  cancelledAt               DateTime?          @map("cancelled_at")
+  allowedProfiles           ProfileType[]      @map("allowed_profiles")
+  teamSizeMin               Int?               @map("team_size_min")
+  teamSizeMax               Int?               @map("team_size_max")
+  maxTeams                  Int?               @map("max_teams")
+  registrationOpensAt       DateTime?          @map("registration_opens_at")
+  registrationClosesAt      DateTime?          @map("registration_closes_at")
+  startsAt                  DateTime?          @map("starts_at")
+  submissionDeadline        DateTime?          @map("submission_deadline")
+  endsAt                    DateTime?          @map("ends_at")
+  evaluationStartsAt        DateTime?          @map("evaluation_starts_at")
+  evaluationEndsAt          DateTime?          @map("evaluation_ends_at")
+  juryQuorum                Int                @default(2) @map("jury_quorum")
+  juryAssignmentMode        JuryAssignmentMode @default(ALL) @map("jury_assignment_mode")
+  maxFilesPerSubmission     Int                @default(10) @map("max_files_per_submission")
+  maxFileSizeMb             Int                @default(50) @map("max_file_size_mb")
+  allowedFileFormats        String[]           @default(["pdf", "zip", "png", "jpg", "mp4", "pptx", "md", "txt"]) @map("allowed_file_formats")
+  resultsPublished          Boolean            @default(false) @map("results_published")
+  resultsPublishedAt        DateTime?          @map("results_published_at")
+  detailedScoresPublished   Boolean            @default(false) @map("detailed_scores_published")
+  detailedScoresPublishedAt DateTime?          @map("detailed_scores_published_at")
+  createdAt                 DateTime           @default(now()) @map("created_at")
+  updatedAt                 DateTime           @updatedAt @map("updated_at")
+  deletedAt                 DateTime?          @map("deleted_at")
+
+  organization         Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  sourceHackathon      Hackathon?              @relation("HackathonDuplication", fields: [sourceHackathonId], references: [id], onDelete: SetNull)
+  duplicatedHackathons Hackathon[]             @relation("HackathonDuplication")
+  translations         HackathonTranslation[]
+  phases               HackathonPhase[]
+  members              HackathonMember[]
+  sponsors             HackathonSponsor[]
+  resources            HackathonResource[]
+  announcements        HackathonAnnouncement[]
+  checkins             Checkin[]
+  supportRequests      SupportRequest[]
+  participations       Participation[]
+  participationMembers ParticipationMember[]
+  criteria             EvaluationCriterion[]
+  juryAssignments      JuryAssignment[]
+  prizes               Prize[]
+  laureates            Laureate[]
+
+  @@index([organizationId])
+  @@index([status, deletedAt])
+  @@map("hackathons")
+}
+
+model HackathonTranslation {
+  id          String       @id @default(uuid()) @db.Uuid
+  hackathonId String       @map("hackathon_id") @db.Uuid
+  language    LanguageCode
+  title       String
+  theme       String
+  description String       @db.Text
+  rules       String?      @db.Text
+  faq         String?      @db.Text
+
+  hackathon Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+
+  @@unique([hackathonId, language])
+  @@map("hackathon_translations")
+}
+
+model HackathonPhase {
+  id          String   @id @default(uuid()) @db.Uuid
+  hackathonId String   @map("hackathon_id") @db.Uuid
+  order       Int
+  startsAt    DateTime @map("starts_at")
+  endsAt      DateTime @map("ends_at")
+
+  hackathon    Hackathon                   @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  translations HackathonPhaseTranslation[]
+
+  @@unique([hackathonId, order])
+  @@map("hackathon_phases")
+}
+
+model HackathonPhaseTranslation {
+  id          String       @id @default(uuid()) @db.Uuid
+  phaseId     String       @map("phase_id") @db.Uuid
+  language    LanguageCode
+  name        String
+  description String?      @db.Text
+
+  phase HackathonPhase @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+
+  @@unique([phaseId, language])
+  @@map("hackathon_phase_translations")
+}
+
+model HackathonMember {
+  id               String              @id @default(uuid()) @db.Uuid
+  hackathonId      String              @map("hackathon_id") @db.Uuid
+  userId           String              @map("user_id") @db.Uuid
+  role             HackathonMemberRole
+  contextualRoleId String              @map("contextual_role_id") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at")
+
+  hackathon           Hackathon                   @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  user                User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contextualRole      ContextualRole              @relation(fields: [contextualRoleId], references: [id], onDelete: Restrict)
+  permissions         HackathonMemberPermission[]
+  juryAssignments     JuryAssignment[]
+  evaluations         Evaluation[]
+  assignedSupportReqs SupportRequest[]
+
+  @@unique([hackathonId, userId, role])
+  @@index([userId])
+  @@map("hackathon_members")
+}
+
+model HackathonMemberPermission {
+  memberId     String @map("member_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  member     HackathonMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  permission Permission      @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, permissionId])
+  @@map("hackathon_member_permissions")
+}
+
+model HackathonSponsor {
+  id           String  @id @default(uuid()) @db.Uuid
+  hackathonId  String  @map("hackathon_id") @db.Uuid
+  name         String
+  logoUrl      String? @map("logo_url")
+  websiteUrl   String? @map("website_url")
+  tier         String?
+  displayOrder Int     @default(0) @map("display_order")
+
+  hackathon Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+
+  @@index([hackathonId])
+  @@map("hackathon_sponsors")
+}
+
+model HackathonResource {
+  id          String  @id @default(uuid()) @db.Uuid
+  hackathonId String  @map("hackathon_id") @db.Uuid
+  externalUrl String? @map("external_url")
+  storageKey  String? @map("storage_key")
+
+  hackathon    Hackathon                      @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  translations HackathonResourceTranslation[]
+
+  @@index([hackathonId])
+  @@map("hackathon_resources")
+}
+
+model HackathonResourceTranslation {
+  id          String       @id @default(uuid()) @db.Uuid
+  resourceId  String       @map("resource_id") @db.Uuid
+  language    LanguageCode
+  title       String
+  description String?      @db.Text
+
+  resource HackathonResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, language])
+  @@map("hackathon_resource_translations")
+}
+
+model HackathonAnnouncement {
+  id          String             @id @default(uuid()) @db.Uuid
+  hackathonId String             @map("hackathon_id") @db.Uuid
+  authorId    String             @map("author_id") @db.Uuid
+  target      AnnouncementTarget @default(ALL)
+  isPinned    Boolean            @default(false) @map("is_pinned")
+  isHidden    Boolean            @default(false) @map("is_hidden")
+  publishedAt DateTime           @default(now()) @map("published_at")
+  createdAt   DateTime           @default(now()) @map("created_at")
+
+  hackathon    Hackathon                          @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  author       User                               @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  translations HackathonAnnouncementTranslation[]
+
+  @@index([hackathonId, publishedAt])
+  @@map("hackathon_announcements")
+}
+
+model HackathonAnnouncementTranslation {
+  id             String       @id @default(uuid()) @db.Uuid
+  announcementId String       @map("announcement_id") @db.Uuid
+  language       LanguageCode
+  title          String
+  content        String       @db.Text
+
+  announcement HackathonAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, language])
+  @@map("hackathon_announcement_translations")
+}
+
+model Checkin {
+  id            String   @id @default(uuid()) @db.Uuid
+  hackathonId   String   @map("hackathon_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  checkedInById String   @map("checked_in_by_id") @db.Uuid
+  checkedInAt   DateTime @default(now()) @map("checked_in_at")
+
+  hackathon   Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  user        User      @relation("UserCheckins", fields: [userId], references: [id], onDelete: Cascade)
+  checkedInBy User      @relation("PerformedCheckins", fields: [checkedInById], references: [id], onDelete: Restrict)
+
+  @@unique([hackathonId, userId])
+  @@map("checkins")
+}
+
+model SupportRequest {
+  id               String               @id @default(uuid()) @db.Uuid
+  hackathonId      String               @map("hackathon_id") @db.Uuid
+  participationId  String               @map("participation_id") @db.Uuid
+  assignedMentorId String?              @map("assigned_mentor_id") @db.Uuid
+  authorId         String               @map("author_id") @db.Uuid
+  status           SupportRequestStatus @default(OPEN)
+  subject          String
+  message          String               @db.Text
+  resolutionNote   String?              @map("resolution_note") @db.Text
+  resolvedAt       DateTime?            @map("resolved_at")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+
+  hackathon      Hackathon        @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  participation  Participation    @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  assignedMentor HackathonMember? @relation(fields: [assignedMentorId], references: [id], onDelete: SetNull)
+  author         User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([hackathonId, status])
+  @@index([assignedMentorId])
+  @@map("support_requests")
+}
+
+// ==========================================
+// ÉQUIPES ET INVITATIONS
+// ==========================================
+
+model Team {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  description String?   @db.Text
+  isPublic    Boolean   @default(false) @map("is_public")
+  isSuspended Boolean   @default(false) @map("is_suspended")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  members        TeamMember[]
+  invitations    Invitation[]
+  participations Participation[]
+
+  @@index([deletedAt])
+  @@map("teams")
+}
+
+model TeamMember {
+  id               String           @id @default(uuid()) @db.Uuid
+  teamId           String           @map("team_id") @db.Uuid
+  userId           String           @map("user_id") @db.Uuid
+  contextualRoleId String           @map("contextual_role_id") @db.Uuid
+  isOwner          Boolean          @default(false) @map("is_owner")
+  status           TeamMemberStatus @default(ACTIVE)
+  joinedAt         DateTime         @default(now()) @map("joined_at")
+  leftAt           DateTime?        @map("left_at")
+
+  team           Team                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contextualRole ContextualRole         @relation(fields: [contextualRoleId], references: [id], onDelete: Restrict)
+  permissions    TeamMemberPermission[]
+
+  @@unique([teamId, userId])
+  @@index([userId, status])
+  @@map("team_members")
+}
+
+model TeamMemberPermission {
+  memberId     String @map("member_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  member     TeamMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, permissionId])
+  @@map("team_member_permissions")
+}
+
+model Invitation {
+  id          String           @id @default(uuid()) @db.Uuid
+  teamId      String           @map("team_id") @db.Uuid
+  createdById String           @map("created_by_id") @db.Uuid
+  tokenHash   String           @unique @map("token_hash")
+  maxUses     Int              @map("max_uses")
+  currentUses Int              @default(0) @map("current_uses")
+  expiresAt   DateTime         @map("expires_at")
+  status      InvitationStatus @default(ACTIVE)
+  revokedAt   DateTime?        @map("revoked_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  team      Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdBy User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  usages    InvitationUsage[]
+
+  @@index([teamId, status])
+  @@map("invitations")
+}
+
+model InvitationUsage {
+  id           String   @id @default(uuid()) @db.Uuid
+  invitationId String   @map("invitation_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  usedAt       DateTime @default(now()) @map("used_at")
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([invitationId, userId])
+  @@map("invitation_usages")
+}
+
+// ==========================================
+// PARTICIPATIONS, PROJETS ET SOUMISSIONS
+// ==========================================
+
+model Participation {
+  id                   String              @id @default(uuid()) @db.Uuid
+  teamId               String              @map("team_id") @db.Uuid
+  hackathonId          String              @map("hackathon_id") @db.Uuid
+  status               ParticipationStatus @default(REGISTERED)
+  submissionStatus     SubmissionStatus    @default(NOT_SUBMITTED) @map("submission_status")
+  registeredAt         DateTime            @default(now()) @map("registered_at")
+  profileValidatedById String?             @map("profile_validated_by_id") @db.Uuid
+  profileValidatedAt   DateTime?           @map("profile_validated_at")
+  profileProofUrl      String?             @map("profile_proof_url")
+  decidedById          String?             @map("decided_by_id") @db.Uuid
+  decidedAt            DateTime?           @map("decided_at")
+  decisionReason       String?             @map("decision_reason")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  team               Team                  @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  hackathon          Hackathon             @relation(fields: [hackathonId], references: [id], onDelete: Restrict)
+  profileValidatedBy User?                 @relation("ValidatedParticipations", fields: [profileValidatedById], references: [id], onDelete: SetNull)
+  decidedBy          User?                 @relation("DecidedParticipations", fields: [decidedById], references: [id], onDelete: SetNull)
+  members            ParticipationMember[]
+  project            Project?
+  supportRequests    SupportRequest[]
+  juryAssignments    JuryAssignment[]
+  laureates          Laureate[]
+
+  @@unique([teamId, hackathonId])
+  @@index([hackathonId, status])
+  @@map("participations")
+}
+
+model ParticipationMember {
+  id              String    @id @default(uuid()) @db.Uuid
+  participationId String    @map("participation_id") @db.Uuid
+  hackathonId     String    @map("hackathon_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  joinedAt        DateTime  @default(now()) @map("joined_at")
+  leftAt          DateTime? @map("left_at")
+
+  participation Participation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  hackathon     Hackathon     @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([participationId])
+  @@index([hackathonId, userId])
+  @@map("participation_members")
+}
+
+model Project {
+  id              String            @id @default(uuid()) @db.Uuid
+  participationId String            @unique @map("participation_id") @db.Uuid
+  title           String
+  description     String            @db.Text
+  visibility      ProjectVisibility @default(PRIVATE)
+  license         String?
+  isHidden        Boolean           @default(false) @map("is_hidden")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+  deletedAt       DateTime?         @map("deleted_at")
+
+  participation Participation @relation(fields: [participationId], references: [id], onDelete: Restrict)
+  submissions   Submission[]
+
+  @@index([visibility, deletedAt])
+  @@map("projects")
+}
+
+model Submission {
+  id          String           @id @default(uuid()) @db.Uuid
+  projectId   String           @map("project_id") @db.Uuid
+  authorId    String           @map("author_id") @db.Uuid
+  version     Int
+  title       String
+  description String           @db.Text
+  codeRepoUrl String?          @map("code_repo_url")
+  demoUrl     String?          @map("demo_url")
+  status      SubmissionStatus @default(SUBMITTED)
+  submittedAt DateTime         @default(now()) @map("submitted_at")
+  lockedAt    DateTime?        @map("locked_at")
+
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  author      User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  files       SubmissionFile[]
+  evaluations Evaluation[]
+
+  @@unique([projectId, version])
+  @@map("submissions")
+}
+
+model SubmissionFile {
+  id           String         @id @default(uuid()) @db.Uuid
+  submissionId String         @map("submission_id") @db.Uuid
+  fileName     String         @map("file_name")
+  mimeType     String         @map("mime_type")
+  sizeBytes    Int            @map("size_bytes")
+  storageKey   String         @map("storage_key")
+  scanStatus   FileScanStatus @default(PENDING) @map("scan_status")
+  keyVersion   Int            @default(1) @map("key_version")
+  uploadedAt   DateTime       @default(now()) @map("uploaded_at")
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+  @@map("submission_files")
+}
+
+// ==========================================
+// ÉVALUATION ET RÉSULTATS
+// ==========================================
+
+model EvaluationCriterion {
+  id              String   @id @default(uuid()) @db.Uuid
+  hackathonId     String   @map("hackathon_id") @db.Uuid
+  weightPercent   Int      @map("weight_percent")
+  tieBreakerOrder Int      @map("tie_breaker_order")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  hackathon    Hackathon                        @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  translations EvaluationCriterionTranslation[]
+  evaluations  Evaluation[]
+
+  @@unique([hackathonId, tieBreakerOrder])
+  @@map("evaluation_criteria")
+}
+
+model EvaluationCriterionTranslation {
+  id          String       @id @default(uuid()) @db.Uuid
+  criterionId String       @map("criterion_id") @db.Uuid
+  language    LanguageCode
+  label       String
+  description String?      @db.Text
+
+  criterion EvaluationCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+
+  @@unique([criterionId, language])
+  @@map("evaluation_criterion_translations")
+}
+
+model JuryAssignment {
+  id              String   @id @default(uuid()) @db.Uuid
+  hackathonId     String   @map("hackathon_id") @db.Uuid
+  juryMemberId    String   @map("jury_member_id") @db.Uuid
+  participationId String   @map("participation_id") @db.Uuid
+  assignedAt      DateTime @default(now()) @map("assigned_at")
+
+  hackathon     Hackathon       @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  juryMember    HackathonMember @relation(fields: [juryMemberId], references: [id], onDelete: Cascade)
+  participation Participation   @relation(fields: [participationId], references: [id], onDelete: Cascade)
+
+  @@unique([hackathonId, juryMemberId, participationId])
+  @@map("jury_assignments")
+}
+
+model Prize {
+  id          String  @id @default(uuid()) @db.Uuid
+  hackathonId String  @map("hackathon_id") @db.Uuid
+  rankMin     Int?    @map("rank_min")
+  rankMax     Int?    @map("rank_max")
+  isSpecial   Boolean @default(false) @map("is_special")
+  maxWinners  Int     @default(1) @map("max_winners")
+
+  hackathon    Hackathon          @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  translations PrizeTranslation[]
+  laureates    Laureate[]
+
+  @@index([hackathonId])
+  @@map("prizes")
+}
+
+model PrizeTranslation {
+  id          String       @id @default(uuid()) @db.Uuid
+  prizeId     String       @map("prize_id") @db.Uuid
+  language    LanguageCode
+  title       String
+  description String?      @db.Text
+  reward      String?
+
+  prize Prize @relation(fields: [prizeId], references: [id], onDelete: Cascade)
+
+  @@unique([prizeId, language])
+  @@map("prize_translations")
+}
+
+model Evaluation {
+  id           String   @id @default(uuid()) @db.Uuid
+  juryMemberId String   @map("jury_member_id") @db.Uuid
+  submissionId String   @map("submission_id") @db.Uuid
+  criterionId  String   @map("criterion_id") @db.Uuid
+  score        Int
+  comment      String?  @db.Text
+  isFinalized  Boolean  @default(false) @map("is_finalized")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  juryMember HackathonMember     @relation(fields: [juryMemberId], references: [id], onDelete: Restrict)
+  submission Submission          @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  criterion  EvaluationCriterion @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+
+  @@unique([juryMemberId, submissionId, criterionId])
+  @@index([submissionId])
+  @@map("evaluations")
+}
+
+model Laureate {
+  id              String    @id @default(uuid()) @db.Uuid
+  hackathonId     String    @map("hackathon_id") @db.Uuid
+  participationId String    @map("participation_id") @db.Uuid
+  prizeId         String    @map("prize_id") @db.Uuid
+  rank            Int?
+  isTiedRank      Boolean   @default(false) @map("is_tied_rank")
+  finalScore      Decimal?  @map("final_score") @db.Decimal(6, 3)
+  awardedAt       DateTime  @default(now()) @map("awarded_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  hackathon     Hackathon     @relation(fields: [hackathonId], references: [id], onDelete: Restrict)
+  participation Participation @relation(fields: [participationId], references: [id], onDelete: Restrict)
+  prize         Prize         @relation(fields: [prizeId], references: [id], onDelete: Restrict)
+
+  @@index([hackathonId, deletedAt])
+  @@map("laureates")
+}
+
+// ==========================================
+// NOTIFICATIONS, OPPORTUNITÉS ET MODÉRATION
+// ==========================================
+
+model UserChannel {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  userId              String                  @map("user_id") @db.Uuid
+  channel             NotificationChannelType
+  identifierEncrypted String                  @map("identifier_encrypted")
+  identifierHash      String                  @map("identifier_hash")
+  keyVersion          Int                     @default(1) @map("key_version")
+  isVerified          Boolean                 @default(false) @map("is_verified")
+  consentedAt         DateTime?               @map("consented_at")
+  consentRevokedAt    DateTime?               @map("consent_revoked_at")
+  createdAt           DateTime                @default(now()) @map("created_at")
+  updatedAt           DateTime                @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channel])
+  @@index([identifierHash])
+  @@map("user_channels")
+}
+
+model NotificationPreference {
+  id        String                  @id @default(uuid()) @db.Uuid
+  userId    String                  @map("user_id") @db.Uuid
+  eventType String                  @map("event_type")
+  channel   NotificationChannelType
+  enabled   Boolean                 @default(true)
+  updatedAt DateTime                @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventType, channel])
+  @@map("notification_preferences")
+}
+
+model OpportunityAlertSubscription {
+  id              String         @id @default(uuid()) @db.Uuid
+  userId          String         @map("user_id") @db.Uuid
+  themes          String[]
+  cities          String[]
+  allowedProfiles ProfileType[]  @map("allowed_profiles")
+  locationModes   LocationMode[] @map("location_modes")
+  isActive        Boolean        @default(true) @map("is_active")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("opportunity_alert_subscriptions")
+}
+
+model Notification {
+  id           String                   @id @default(uuid()) @db.Uuid
+  recipientId  String                   @map("recipient_id") @db.Uuid
+  eventType    String                   @map("event_type")
+  title        String
+  body         String                   @db.Text
+  language     LanguageCode
+  channel      NotificationChannelType?
+  status       NotificationStatus       @default(PENDING)
+  retryCount   Int                      @default(0) @map("retry_count")
+  errorMessage String?                  @map("error_message")
+  readAt       DateTime?                @map("read_at")
+  sentAt       DateTime?                @map("sent_at")
+  createdAt    DateTime                 @default(now()) @map("created_at")
+
+  recipient User @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt])
+  @@index([status])
+  @@map("notifications")
+}
+
+model ContentReport {
+  id          String              @id @default(uuid()) @db.Uuid
+  reporterId  String              @map("reporter_id") @db.Uuid
+  targetType  String              @map("target_type")
+  targetId    String              @map("target_id")
+  reason      String              @db.Text
+  status      ContentReportStatus @default(OPEN)
+  handledById String?             @map("handled_by_id") @db.Uuid
+  handledAt   DateTime?           @map("handled_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+
+  reporter  User  @relation("SubmittedReports", fields: [reporterId], references: [id], onDelete: Restrict)
+  handledBy User? @relation("HandledReports", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("content_reports")
+}
+
+model PlatformSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  value       Json
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("platform_settings")
 }

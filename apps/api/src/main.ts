@@ -1,23 +1,22 @@
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { ValidationPipe, Logger } from '@nestjs/common';
 import * as cookieParser from 'cookie-parser';
+import { AppModule } from './app.module';
+import type { EnvConfig } from './config/env.validation';
+import { RedisIoAdapter } from './modules/realtime/redis-io.adapter';
 
-async function bootstrap() {
+async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
+  const configService = app.get<ConfigService<EnvConfig, true>>(ConfigService);
   const logger = new Logger('Bootstrap');
 
-  // Configuration globale de l'API
   app.setGlobalPrefix('api/v1');
   app.use(cookieParser());
-
-  // Activation de CORS pour le frontend (à externaliser dans la configuration plus tard)
   app.enableCors({
-    origin: 'http://localhost:3000',
+    origin: configService.get('CORS_ORIGIN', { infer: true }),
     credentials: true,
   });
-
-  // Validation stricte des données entrantes (basée sur les DTOs)
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -26,9 +25,13 @@ async function bootstrap() {
     }),
   );
 
-  const port = process.env.PORT || 3001;
-  await app.listen(port);
+  const redisIoAdapter = new RedisIoAdapter(app, configService);
+  await redisIoAdapter.connectToRedis();
+  app.useWebSocketAdapter(redisIoAdapter);
 
+  const port = configService.get('PORT', { infer: true });
+  await app.listen(port);
   logger.log(`API FasoHack démarrée sur le port ${port}`);
 }
-bootstrap();
+
+void bootstrap();

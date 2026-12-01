@@ -1,0 +1,511 @@
+import { GlobalRole, ProfileType, UserStatus } from '../enums/auth.enum';
+import {
+  AnnouncementTarget,
+  ContentReportStatus,
+  FileScanStatus,
+  HackathonMemberRole,
+  HackathonStatus,
+  JuryAssignmentMode,
+  LanguageCode,
+  LocationMode,
+  NotificationChannelType,
+  NotificationStatus,
+  OrganizationStatus,
+  OrganizationType,
+  ParticipationStatus,
+  ProjectVisibility,
+  SubmissionStatus,
+  SupportRequestStatus,
+} from '../enums/domain.enum';
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface FullRegisterPayload {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  profileType: ProfileType;
+  globalRole: GlobalRole.USER | GlobalRole.CLIENT_ADMIN;
+  preferredLanguage?: LanguageCode;
+  termsAccepted: boolean;
+  privacyAccepted: boolean;
+}
+
+export interface AuthUserProfile {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  globalRole: GlobalRole;
+  profileType: ProfileType;
+  status: UserStatus;
+  preferredLanguage: LanguageCode;
+  twoFactorEnabled: boolean;
+  institution?: string | null;
+  city?: string | null;
+  bio?: string | null;
+  avatarUrl?: string | null;
+  isPubliclyVisible?: boolean;
+}
+
+export interface LoginOutcome {
+  requiresTwoFactor?: boolean;
+  requiresTwoFactorSetup?: boolean;
+  message?: string;
+  user?: {
+    id: string;
+    email: string;
+    globalRole: GlobalRole;
+    twoFactorEnabled?: boolean;
+  };
+}
+
+export interface TwoFactorSecretResponse {
+  secret: string;
+  otpauthUrl: string;
+}
+
+export interface SessionInfo {
+  id: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+}
+
+export interface OrganizationSummary {
+  id: string;
+  slug: string;
+  name: string;
+  type: OrganizationType;
+  status: OrganizationStatus;
+  description: string | null;
+  logoUrl: string | null;
+  contactEmail: string | null;
+  websiteUrl: string | null;
+  createdAt: string;
+}
+
+export interface CreateOrganizationPayload {
+  name: string;
+  type: OrganizationType;
+  description?: string;
+  logoUrl?: string;
+  contactEmail?: string;
+  websiteUrl?: string;
+}
+
+export interface UpdateOrganizationPayload {
+  name?: string;
+  type?: OrganizationType;
+  description?: string;
+  logoUrl?: string;
+  contactEmail?: string;
+  websiteUrl?: string;
+}
+
+export interface HackathonTranslationInput {
+  language: LanguageCode;
+  title: string;
+  theme: string;
+  description: string;
+  rules?: string;
+  faq?: string;
+}
+
+export interface HackathonPublicSummary {
+  id: string;
+  slug: string;
+  status: HackathonStatus;
+  primaryLanguage: LanguageCode;
+  locationMode: LocationMode;
+  location: string | null;
+  bannerUrl: string | null;
+  allowedProfiles: ProfileType[];
+  teamSizeMin: number | null;
+  teamSizeMax: number | null;
+  maxTeams: number | null;
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
+  startsAt: string | null;
+  submissionDeadline: string | null;
+  endsAt: string | null;
+  evaluationStartsAt: string | null;
+  evaluationEndsAt: string | null;
+  resultsPublished: boolean;
+  isSuspended?: boolean;
+  organization?: {
+    id: string;
+    slug: string;
+    name: string;
+    logoUrl?: string | null;
+  };
+  translations?: HackathonTranslationInput[];
+  title?: string;
+  theme?: string;
+  description?: string;
+  rules?: string | null;
+  faq?: string | null;
+  resolvedLanguage?: LanguageCode;
+  isFallbackLanguage?: boolean;
+  resolvedTranslation?: HackathonTranslationInput | null;
+  sponsors?: Array<{ id: string; name: string; logoUrl: string | null; websiteUrl: string | null; tier: string | null }>;
+  prizes?: Array<{ id: string; rankMin: number | null; rankMax: number | null; isSpecial: boolean; maxWinners: number; translations: Array<{ language: LanguageCode; title: string; description?: string | null; reward?: string | null }> }>;
+  announcements?: AnnouncementItem[];
+}
+
+export interface CreateHackathonPayload {
+  organizationId: string;
+  primaryLanguage: LanguageCode;
+  locationMode: LocationMode;
+  location?: string;
+  bannerUrl?: string;
+  translations: HackathonTranslationInput[];
+}
+
+export interface UpdateHackathonStep1Payload {
+  primaryLanguage?: LanguageCode;
+  locationMode?: LocationMode;
+  location?: string;
+  bannerUrl?: string;
+  translations?: HackathonTranslationInput[];
+}
+
+export interface UpdateHackathonStep2Payload {
+  allowedProfiles: ProfileType[];
+  teamSizeMin?: number | null;
+  teamSizeMax?: number | null;
+  maxTeams?: number | null;
+}
+
+export interface UpdateHackathonStep3Payload {
+  registrationOpensAt: string;
+  registrationClosesAt: string;
+  startsAt: string;
+  submissionDeadline: string;
+  endsAt: string;
+  evaluationStartsAt: string;
+  evaluationEndsAt: string;
+}
+
+export interface UpdateHackathonStep4Payload {
+  translations: Array<{
+    language: LanguageCode;
+    rules: string;
+    faq?: string;
+  }>;
+}
+
+export interface AssignHackathonStaffPayload {
+  userId: string;
+  role: HackathonMemberRole;
+  permissionCodes?: string[];
+}
+
+export interface TeamMemberItem {
+  id: string;
+  userId: string;
+  status: string;
+  contextualRole?: { code: string; name: string };
+  user?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+    profileType: ProfileType;
+  };
+}
+
+export interface TeamSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  isPublic: boolean;
+  isSuspended: boolean;
+  createdAt: string;
+  members?: TeamMemberItem[];
+}
+
+export interface TeamInvitationItem {
+  id: string;
+  token: string;
+  maxUses: number;
+  usedCount: number;
+  status: string;
+  expiresAt: string;
+  team?: { id: string; name: string; description: string | null };
+}
+
+export interface ParticipationItem {
+  id: string;
+  hackathonId: string;
+  teamId: string;
+  status: ParticipationStatus;
+  submissionStatus: SubmissionStatus;
+  waitlistPosition: number | null;
+  profileValidated: boolean;
+  registeredAt: string;
+  team?: { id: string; name: string };
+  members?: Array<{
+    id: string;
+    userId: string;
+    user?: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      profileType: ProfileType;
+      city?: string | null;
+    };
+  }>;
+}
+
+export interface EligibilityCheckResult {
+  eligible: boolean;
+  reasons: string[];
+  wouldWaitlist?: boolean;
+}
+
+export interface SubmissionFileItem {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  scanStatus: FileScanStatus;
+  createdAt: string;
+}
+
+export interface SubmissionItem {
+  id: string;
+  version: number;
+  title: string;
+  description: string;
+  codeRepoUrl: string | null;
+  demoUrl: string | null;
+  isCurrent: boolean;
+  submittedAt: string;
+  files?: SubmissionFileItem[];
+}
+
+export interface ProjectItem {
+  id: string;
+  hackathonId: string;
+  participationId: string;
+  title: string;
+  description: string;
+  license: string | null;
+  visibility: ProjectVisibility;
+  isHiddenByAdmin: boolean;
+  submissions?: SubmissionItem[];
+}
+
+export interface UploadUrlResponse {
+  fileId: string;
+  uploadUrl: string;
+  storageKey: string;
+}
+
+export interface CriterionConfigInput {
+  weightPercent: number;
+  tieBreakerOrder: number;
+  translations: Array<{
+    language: LanguageCode;
+    label: string;
+    description?: string;
+  }>;
+}
+
+export interface UpsertEvaluationConfigPayload {
+  juryQuorum: number;
+  juryAssignmentMode: JuryAssignmentMode;
+  criteria: CriterionConfigInput[];
+}
+
+export interface PrizeInput {
+  rankMin?: number;
+  rankMax?: number;
+  isSpecial: boolean;
+  maxWinners: number;
+  translations: Array<{
+    language: LanguageCode;
+    title: string;
+    description?: string;
+    reward?: string;
+  }>;
+}
+
+export interface SubmitScorePayload {
+  criterionId: string;
+  score: number;
+  comment?: string;
+  finalize: boolean;
+}
+
+export interface RankingPreviewEntry {
+  participationId: string;
+  teamName: string;
+  projectTitle: string;
+  weightedAverage: number;
+  rank: number;
+  juryCompletedCount: number;
+  quorumReached: boolean;
+}
+
+export interface PublicResultsPayload {
+  hackathonId: string;
+  resultsPublished: boolean;
+  ranking: RankingPreviewEntry[];
+  specialLaureates: Array<{
+    prizeId: string;
+    participationId: string;
+    teamName: string;
+    prizeTitle: string;
+  }>;
+}
+
+export interface OrganizerLiveSummary {
+  hackathonId: string;
+  status: HackathonStatus;
+  serverTimeUtc: string;
+  nextMilestone: { code: string; at: string | null } | null;
+  counters: {
+    occupiedSpots: number;
+    remainingSpots: number | null;
+    waitlisted: number;
+    byParticipationStatus: Record<ParticipationStatus, number>;
+    bySubmissionStatus: Record<SubmissionStatus, number>;
+    checkedInParticipants: number;
+    activeSupportRequests: number;
+  };
+  activityFeed: Array<{
+    id: string;
+    action: string;
+    targetType: string;
+    targetId: string | null;
+    actorId: string | null;
+    createdAt: string;
+  }>;
+}
+
+export interface AnnouncementItem {
+  id: string;
+  target: AnnouncementTarget;
+  isPinned: boolean;
+  createdAt: string;
+  translations: Array<{
+    language: LanguageCode;
+    title: string;
+    content: string;
+  }>;
+}
+
+export interface ParticipantLiveStatus {
+  participationId: string;
+  team: { id: string; name: string };
+  participationStatus: ParticipationStatus;
+  submissionStatus: SubmissionStatus;
+  hackathonStatus: HackathonStatus;
+  resultsPublished: boolean;
+  serverTimeUtc: string;
+  nextMilestone: { code: string; at: string | null } | null;
+  announcements: AnnouncementItem[];
+}
+
+export interface SupportRequestItem {
+  id: string;
+  hackathonId: string;
+  participationId: string;
+  assignedMentorId: string | null;
+  authorId: string;
+  status: SupportRequestStatus;
+  subject: string;
+  message: string;
+  resolutionNote: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationChannelItem {
+  id: string;
+  channel: NotificationChannelType;
+  verifiedAt: string | null;
+  consentAt: string | null;
+  consentRevokedAt: string | null;
+  maskedIdentifier?: string;
+}
+
+export interface NotificationPreferenceItem {
+  eventType: string;
+  channel: NotificationChannelType;
+  enabled: boolean;
+}
+
+export interface OpportunityAlertConfig {
+  themes: string[];
+  cities: string[];
+  allowedProfiles: ProfileType[];
+  locationModes: LocationMode[];
+  isActive: boolean;
+}
+
+export interface InboxNotificationItem {
+  id: string;
+  eventType: string;
+  channel: NotificationChannelType;
+  status: NotificationStatus;
+  subject: string | null;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface PlatformPublicStatus {
+  maintenanceMode: boolean;
+  maintenanceMessageFr?: string | null;
+  maintenanceMessageEn?: string | null;
+  activeLanguages: LanguageCode[];
+}
+
+export interface AdminMetricsSummary {
+  usersTotal: number;
+  organizationsTotal: number;
+  hackathonsTotal: number;
+  activeParticipations: number;
+  openReports: number;
+  notificationsSent24h?: number;
+  notificationsFailed24h?: number;
+}
+
+export interface AuditLogItem {
+  id: string;
+  actorId: string | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  organizationId: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+export interface ContentReportItem {
+  id: string;
+  reporterId: string;
+  targetType: string;
+  targetId: string;
+  reason: string;
+  status: ContentReportStatus;
+  createdAt: string;
+}
+
+export interface ProjectModerationMetadataItem {
+  id: string;
+  hackathonId: string;
+  title: string;
+  visibility: ProjectVisibility;
+  isHiddenByAdmin: boolean;
+  createdAt: string;
+}

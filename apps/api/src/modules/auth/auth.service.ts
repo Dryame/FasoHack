@@ -1,163 +1,273 @@
-import { Injectable, ConflictException, UnauthorizedException, BadRequestException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { PrismaService } from '../../database/prisma/prisma.service';
-import { RegisterDto } from './dto/register.dto';
-import { LoginDto } from './dto/login.dto';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { GlobalRole, LanguageCode, TokenPurpose, UserStatus, type User } from '@prisma/client';
 import * as argon2 from 'argon2';
-import * as crypto from 'crypto';
-import { authenticator } from 'otplib';
-import * as qrcode from 'qrcode';
+import type { EnvConfig } from '../../config/env.validation';
+import { PrismaService } from '../../database/prisma/prisma.service';
+import { CryptoService } from '../../shared/crypto/crypto.service';
+import { MailerService } from '../../shared/mail/mailer.service';
+import { AuditService } from '../audit/audit.service';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+import { SessionService, type SessionTokens } from './session.service';
 
-const DUMMY_HASH = '$argon2id$v=19$m=65536,t=3,p=4$dGVzdHNhbHR0ZXN0$Q2hhbmdlTWVDaGFuZ2VNZQ';
+const MAX_FAILED_ATTEMPTS = 5; // AUT-06 & §11.2
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+// Hash Argon2id valide de 32 octets pour comparaison en temps constant (anti-énumération)
+const DUMMY_ARGON2_HASH =
+  '$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHRmb3J0aW1pbmc$bW9ja2hhc2gzMmJ5dGVzZm9yY29uc3RhbnR0aW1lMTI';
+
+export interface LoginOutcome {
+  status: 'AUTHENTICATED' | 'TWO_FACTOR_REQUIRED' | 'TWO_FACTOR_SETUP_REQUIRED';
+  message: string;
+  user: { id: string; email: string; globalRole: GlobalRole };
+  tokens?: SessionTokens;
+  challengeToken?: string;
+}
 
 @Injectable()
 export class AuthService {
+  private readonly appPublicUrl: string;
+
   constructor(
-    private prisma: PrismaService,
-    private jwtService: JwtService,
-  ) {}
+    private readonly prisma: PrismaService,
+    private readonly cryptoService: CryptoService,
+    private readonly mailerService: MailerService,
+    private readonly sessionService: SessionService,
+    private readonly auditService: AuditService,
+    configService: ConfigService<EnvConfig, true>,
+  ) {
+    this.appPublicUrl = configService.get('APP_PUBLIC_URL', { infer: true });
+  }
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, ipAddress?: string) {
     const normalizedEmail = dto.email.toLowerCase().trim();
-    const emailHash = crypto.createHash('sha256').update(normalizedEmail).digest('hex');
+    const emailHash = this.cryptoService.blindIndex(normalizedEmail);
 
-    const existingUser = await this.prisma.user.findUnique({
-      where: { emailHash },
-    });
-
-    if (existingUser) {
+    const existing = await this.prisma.user.findUnique({ where: { emailHash } });
+    if (existing) {
       throw new ConflictException('Un compte avec cet e-mail existe déjà.');
     }
 
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
+    const rawVerifyToken = this.cryptoService.generateSecureToken(32);
+    const acceptedAt = new Date();
 
-    const user = await this.prisma.user.create({
-      data: {
-        email: normalizedEmail,
-        emailHash: emailHash,
-        passwordHash: passwordHash,
-        globalRole: dto.globalRole,
-        profile: {
-          create: {
-            firstName: dto.firstName,
-            lastName: dto.lastName,
-            profileType: dto.profileType,
+    const user = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email: normalizedEmail,
+          emailHash,
+          passwordHash,
+          globalRole: dto.globalRole,
+          preferredLanguage: dto.preferredLanguage ?? LanguageCode.FR,
+          termsAcceptedAt: acceptedAt,
+          privacyAcceptedAt: acceptedAt,
+          profile: {
+            create: {
+              firstName: dto.firstName.trim(),
+              lastName: dto.lastName.trim(),
+              profileType: dto.profileType,
+            },
           },
         },
-      },
-      select: {
-        id: true,
-        email: true,
-        globalRole: true,
-        status: true,
-        createdAt: true,
-        profile: true,
-      },
+        select: { id: true, email: true, globalRole: true, status: true, createdAt: true, profile: true },
+      });
+
+      await tx.verificationToken.create({
+        data: {
+          userId: created.id,
+          purpose: TokenPurpose.EMAIL_VERIFICATION,
+          tokenHash: this.cryptoService.hashToken(rawVerifyToken),
+          expiresAt: new Date(Date.now() + EMAIL_VERIFY_TTL_MS),
+        },
+      });
+
+      await this.auditService.record(
+        { actorId: created.id, action: 'AUTH_REGISTER', targetType: 'User', targetId: created.id, ipAddress },
+        tx,
+      );
+      return created;
     });
 
-    return {
-      message: 'Compte créé avec succès.',
-      user,
-    };
+    await this.sendVerificationEmail(user.email, rawVerifyToken);
+    return { message: 'Compte créé. Vérifiez votre boîte e-mail pour activer votre compte.', user };
   }
 
-  async login(dto: LoginDto) {
-    const normalizedEmail = dto.email.toLowerCase().trim();
+  async verifyEmail(rawToken: string, ipAddress?: string): Promise<{ message: string }> {
+    const tokenHash = this.cryptoService.hashToken(rawToken);
+    const record = await this.prisma.verificationToken.findUnique({ where: { tokenHash } });
 
-    const user = await this.prisma.user.findUnique({
-      where: { email: normalizedEmail },
+    if (
+      !record ||
+      record.purpose !== TokenPurpose.EMAIL_VERIFICATION ||
+      record.usedAt !== null ||
+      record.expiresAt <= new Date()
+    ) {
+      throw new BadRequestException('Lien de vérification invalide ou expiré.');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.verificationToken.update({ where: { id: record.id }, data: { usedAt: new Date() } });
+      await tx.user.update({ where: { id: record.userId }, data: { status: UserStatus.ACTIVE } });
+      await this.auditService.record(
+        { actorId: record.userId, action: 'AUTH_EMAIL_VERIFIED', targetType: 'User', targetId: record.userId, ipAddress },
+        tx,
+      );
     });
+
+    return { message: 'Adresse e-mail vérifiée. Vous pouvez maintenant vous connecter.' };
+  }
+
+  async resendVerification(rawEmail: string): Promise<{ message: string }> {
+    const emailHash = this.cryptoService.blindIndex(rawEmail.toLowerCase().trim());
+    const user = await this.prisma.user.findUnique({ where: { emailHash } });
+
+    if (user && user.status === UserStatus.PENDING_VERIFICATION && user.deletedAt === null) {
+      const rawToken = this.cryptoService.generateSecureToken(32);
+      await this.prisma.verificationToken.create({
+        data: {
+          userId: user.id,
+          purpose: TokenPurpose.EMAIL_VERIFICATION,
+          tokenHash: this.cryptoService.hashToken(rawToken),
+          expiresAt: new Date(Date.now() + EMAIL_VERIFY_TTL_MS),
+        },
+      });
+      await this.sendVerificationEmail(user.email, rawToken);
+    }
+
+    return { message: "Si un compte est en attente de vérification, un nouvel e-mail a été envoyé." };
+  }
+
+  async login(dto: LoginDto, meta: { userAgent?: string; ipAddress?: string }): Promise<LoginOutcome> {
+    const emailHash = this.cryptoService.blindIndex(dto.email.toLowerCase().trim());
+    const user = await this.prisma.user.findUnique({ where: { emailHash } });
 
     if (!user) {
-      await argon2.verify(DUMMY_HASH, dto.password);
+      await argon2.verify(DUMMY_ARGON2_HASH, dto.password).catch(() => false);
       throw new UnauthorizedException('Identifiants invalides.');
     }
 
+    this.assertNotLocked(user);
     const isPasswordValid = await argon2.verify(user.passwordHash, dto.password);
     if (!isPasswordValid) {
+      await this.handleFailedLogin(user, meta.ipAddress);
       throw new UnauthorizedException('Identifiants invalides.');
     }
 
-    if (user.status !== 'ACTIVE' || user.deletedAt !== null) {
-      throw new UnauthorizedException('Ce compte est inactif, suspendu ou a été supprimé.');
+    this.assertAccountEligible(user);
+    await this.resetFailureCounterIfNeeded(user);
+
+    const userSummary = { id: user.id, email: user.email, globalRole: user.globalRole };
+
+    if (user.twoFactorEnabled) {
+      return {
+        status: 'TWO_FACTOR_REQUIRED',
+        message: 'Code de double authentification requis.',
+        user: userSummary,
+        challengeToken: this.sessionService.issueChallengeToken(userSummary, '2FA_CHALLENGE'),
+      };
     }
 
-    if ((user.globalRole === 'CLIENT_ADMIN' || user.globalRole === 'SUPER_ADMIN') && !user.twoFactorEnabled) {
-      throw new UnauthorizedException('La double authentification (2FA) est obligatoire.');
+    // RG04 : 2FA obligatoire pour CLIENT_ADMIN et SUPER_ADMIN, onboarding guidé sans deadlock
+    if (user.globalRole === GlobalRole.CLIENT_ADMIN || user.globalRole === GlobalRole.SUPER_ADMIN) {
+      return {
+        status: 'TWO_FACTOR_SETUP_REQUIRED',
+        message: 'Activation de la double authentification requise avant accès complet.',
+        user: userSummary,
+        challengeToken: this.sessionService.issueChallengeToken(userSummary, '2FA_SETUP_REQUIRED'),
+      };
     }
 
-    const payload = { sub: user.id, email: user.email, role: user.globalRole };
-
-    return {
-      message: 'Connexion réussie.',
-      access_token: this.jwtService.sign(payload),
-      user: {
-        id: user.id,
-        email: user.email,
-        globalRole: user.globalRole,
-      },
-    };
+    const tokens = await this.sessionService.createSession(userSummary, meta);
+    return { status: 'AUTHENTICATED', message: 'Connexion réussie.', user: userSummary, tokens };
   }
 
-  async anonymizeAccount(userId: string) {
+  async anonymizeAccount(userId: string, ipAddress?: string): Promise<{ message: string }> {
     const anonymizedEmail = `deleted_${userId}@anonymized.local`;
-    
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        email: anonymizedEmail,
-        emailHash: crypto.createHash('sha256').update(anonymizedEmail).digest('hex'),
-        passwordHash: 'DELETED_ACCOUNT',
-        status: 'SUSPENDED',
-        deletedAt: new Date(),
-        profile: {
-          update: {
-            firstName: 'Utilisateur',
-            lastName: 'Anonymisé',
-            bio: null,
-            city: null,
-            institution: null,
-          }
-        }
-      },
+    const emailHash = this.cryptoService.blindIndex(anonymizedEmail);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          email: anonymizedEmail,
+          emailHash,
+          passwordHash: 'DELETED_ACCOUNT',
+          status: UserStatus.SUSPENDED,
+          twoFactorEnabled: false,
+          twoFactorSecretEncrypted: null,
+          deletedAt: new Date(),
+          profile: {
+            update: { firstName: 'Utilisateur', lastName: 'Anonymisé', bio: null, city: null, institution: null },
+          },
+        },
+      });
+      await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.twoFactorBackupCode.deleteMany({ where: { userId } });
+      await this.auditService.record(
+        { actorId: userId, action: 'ACCOUNT_ANONYMIZED', targetType: 'User', targetId: userId, ipAddress },
+        tx,
+      );
     });
 
     return { message: 'Compte anonymisé avec succès.' };
   }
 
-  async generate2FASecret(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new UnauthorizedException('Utilisateur introuvable.');
-
-    const secret = authenticator.generateSecret();
-    const otpauthUrl = authenticator.keyuri(user.email, 'FasoHack', secret);
-
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { twoFactorSecret: secret },
-    });
-
-    const qrCodeUrl = await qrcode.toDataURL(otpauthUrl);
-
-    return { secret, qrCodeUrl };
+  private assertNotLocked(user: User): void {
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      throw new UnauthorizedException('Compte temporairement verrouillé suite à trop d’échecs. Réessayez plus tard.');
+    }
   }
 
-  async enable2FA(userId: string, code: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user || !user.twoFactorSecret) {
-      throw new BadRequestException('Aucun secret 2FA généré.');
+  private assertAccountEligible(user: User): void {
+    if (user.status !== UserStatus.ACTIVE || user.deletedAt !== null) {
+      throw new UnauthorizedException('Ce compte est inactif, suspendu ou non vérifié.');
     }
+  }
 
-    const isValid = authenticator.verify({ token: code, secret: user.twoFactorSecret });
-    if (!isValid) {
-      throw new BadRequestException('Code 2FA invalide.');
-    }
+  private async handleFailedLogin(user: User, ipAddress?: string): Promise<void> {
+    const attempts = user.failedLoginAttempts + 1;
+    const shouldLock = attempts >= MAX_FAILED_ATTEMPTS;
 
     await this.prisma.user.update({
-      where: { id: userId },
-      data: { twoFactorEnabled: true },
+      where: { id: user.id },
+      data: {
+        failedLoginAttempts: attempts,
+        lockedUntil: shouldLock ? new Date(Date.now() + LOCKOUT_DURATION_MS) : null,
+      },
     });
 
-    return { message: 'Double authentification activée avec succès.' };
+    await this.auditService.record({
+      actorId: user.id,
+      action: shouldLock ? 'AUTH_ACCOUNT_LOCKED' : 'AUTH_LOGIN_FAILED',
+      targetType: 'User',
+      targetId: user.id,
+      ipAddress,
+    });
+  }
+
+  private async resetFailureCounterIfNeeded(user: User): Promise<void> {
+    if (user.failedLoginAttempts > 0 || user.lockedUntil !== null) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: 0, lockedUntil: null },
+      });
+    }
+  }
+
+  private async sendVerificationEmail(email: string, rawToken: string): Promise<void> {
+    const link = `${this.appPublicUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
+    await this.mailerService.sendMail({
+      to: email,
+      subject: 'FasoHack — Vérification de votre adresse e-mail',
+      text: `Bienvenue sur FasoHack ! Activez votre compte via ce lien : ${link}`,
+    });
   }
 }

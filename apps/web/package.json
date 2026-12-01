@@ -6,12 +6,17 @@
     "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@fasohack/shared": "workspace:*",
+    "lucide-react": "^1.85.0",
     "next": "16.4.6",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "socket.io-client": "^4.8.4",
+    "@fasohack/i18n": "workspace:*",
+    "@fasohack/sdk": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20",
