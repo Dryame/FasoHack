@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { GlobalRole, HackathonStatus, OrganizationStatus, Prisma } from '@prisma/client';
+import { GlobalRole, HackathonStatus, OrganizationStatus, Prisma, ProfileType } from '@prisma/client';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -254,6 +254,40 @@ export class OrganizationsService {
       );
       return { message: 'Membre retiré.' };
     });
+  }
+
+  async listMembers(userId: string, organizationId: string) {
+    const perms = await this.authorizationService.getOrganizationPermissions(userId, organizationId);
+    if (!perms.has('organisation.members.manage') && !perms.has('organisation.audit.read')) {
+      throw new ForbiddenException("Permissions insuffisantes sur l'organisation.");
+    }
+
+    const members = await this.prisma.organizationMember.findMany({
+      where: { organizationId },
+      include: {
+        user: { select: { id: true, profile: { select: { firstName: true, lastName: true, profileType: true } } } },
+        contextualRole: { select: { code: true, label: true } },
+        permissions: { include: { permission: { select: { code: true } } } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    return {
+      myPermissions: Array.from(perms),
+      members: members.map((m) => ({
+        id: m.id,
+        userId: m.userId,
+        createdAt: m.createdAt,
+        contextualRole: m.contextualRole,
+        permissions: m.permissions.map((p) => p.permission.code),
+        user: {
+          id: m.user.id,
+          firstName: m.user.profile?.firstName ?? '',
+          lastName: m.user.profile?.lastName ?? '',
+          profileType: m.user.profile?.profileType ?? ProfileType.STUDENT,
+        },
+      })),
+    };
   }
 
   async getAuditLogs(actorId: string, globalRole: GlobalRole, organizationId: string) {

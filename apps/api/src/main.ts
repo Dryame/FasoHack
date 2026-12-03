@@ -16,6 +16,7 @@ async function bootstrap(): Promise<void> {
   app.enableCors({
     origin: configService.get('CORS_ORIGIN', { infer: true }),
     credentials: true,
+    exposedHeaders: ['X-Correlation-Id'],
   });
   app.useGlobalPipes(
     new ValidationPipe({

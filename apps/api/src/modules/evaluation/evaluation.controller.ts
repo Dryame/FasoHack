@@ -19,11 +19,15 @@ import {
   UpsertEvaluationConfigDto,
   UpsertPrizesDto,
 } from './dto/evaluation.dto';
+import { StepUpAuthService } from '../../shared/security/step-up-auth.service';
 import { EvaluationService } from './evaluation.service';
 
 @Controller()
 export class EvaluationController {
-  constructor(private readonly evaluationService: EvaluationService) {}
+  constructor(
+    private readonly evaluationService: EvaluationService,
+    private readonly stepUpAuth: StepUpAuthService,
+  ) {}
 
   @Put('hackathons/:hackathonId/evaluation/config')
   upsertConfig(
@@ -120,11 +124,12 @@ export class EvaluationController {
   }
 
   @Post('hackathons/:hackathonId/results/publish')
-  publishResults(
+  async publishResults(
     @Req() req: RequestWithUser,
     @Param('hackathonId', ParseUUIDPipe) hackathonId: string,
     @Body() dto: PublishResultsDto,
   ) {
+    await this.stepUpAuth.assertConfirmed(req.user.sub, dto);
     return this.evaluationService.publishResults(
       req.user.sub,
       req.user.role,
@@ -135,11 +140,12 @@ export class EvaluationController {
   }
 
   @Post('hackathons/:hackathonId/results/publish-details')
-  publishDetailedScores(
+  async publishDetailedScores(
     @Req() req: RequestWithUser,
     @Param('hackathonId', ParseUUIDPipe) hackathonId: string,
     @Body() dto: PublishResultsDto,
   ) {
+    await this.stepUpAuth.assertConfirmed(req.user.sub, dto);
     return this.evaluationService.publishDetailedScores(req.user.sub, hackathonId, dto, req.ip);
   }
 

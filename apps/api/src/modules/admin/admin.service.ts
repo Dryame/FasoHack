@@ -366,15 +366,15 @@ export class AdminService {
   }
 
   // ADM-04 : Retours utilisateurs
-  async submitFeedback(actorId: string, dto: SubmitFeedbackDto) {
-    return this.prisma.auditLog.create({
-      data: {
-        actorId,
-        action: 'USER_FEEDBACK_SUBMITTED',
-        targetType: 'PlatformFeedback',
-        metadata: { category: dto.category.trim(), message: dto.message.trim() },
-      },
+  async submitFeedback(actorId: string, dto: SubmitFeedbackDto, ipAddress?: string) {
+    await this.audit.record({
+      actorId,
+      action: 'USER_FEEDBACK_SUBMITTED',
+      targetType: 'PlatformFeedback',
+      metadata: { category: dto.category.trim(), message: dto.message.trim() },
+      ipAddress,
     });
+    return { message: 'Retour enregistré avec succès.' };
   }
 
   // PRJ-11 / ADM-08 : Signalement & modération des contenus publics (sans ouvrir le privé RG53)

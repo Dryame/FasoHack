@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { GlobalRole, LanguageCode, TokenPurpose, UserStatus, type User } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { authenticator } from 'otplib';
 import type { EnvConfig } from '../../config/env.validation';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { CryptoService } from '../../shared/crypto/crypto.service';
@@ -187,6 +188,60 @@ export class AuthService {
 
     const tokens = await this.sessionService.createSession(userSummary, meta);
     return { status: 'AUTHENTICATED', message: 'Connexion réussie.', user: userSummary, tokens };
+  }
+
+  // §16.1 #6 : Passage user -> client_admin après activation du 2FA (irréversible si organisation administrée)
+  async upgradeToClientAdmin(
+    userId: string,
+    code: string,
+    meta: { userAgent?: string; ipAddress?: string },
+  ): Promise<{ message: string; user: { id: string; email: string; globalRole: GlobalRole }; tokens: SessionTokens }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.status !== UserStatus.ACTIVE || user.deletedAt !== null) {
+      throw new UnauthorizedException('Compte introuvable ou inactif.');
+    }
+    if (user.globalRole !== GlobalRole.USER) {
+      throw new BadRequestException('Seul un compte user peut évoluer vers client_admin.');
+    }
+    if (!user.twoFactorEnabled || !user.twoFactorSecretEncrypted) {
+      throw new BadRequestException(
+        'RG04: Activez d’abord la double authentification (2FA) avant de passer administrateur client.',
+      );
+    }
+
+    const secret = this.cryptoService.decrypt(user.twoFactorSecretEncrypted, user.twoFactorKeyVersion);
+    if (!authenticator.verify({ token: code.trim(), secret })) {
+      throw new UnauthorizedException('Code 2FA invalide.');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { globalRole: GlobalRole.CLIENT_ADMIN },
+      });
+      await tx.session.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await this.auditService.record(
+        {
+          actorId: user.id,
+          action: 'ACCOUNT_UPGRADED_CLIENT_ADMIN',
+          targetType: 'User',
+          targetId: user.id,
+          ipAddress: meta.ipAddress,
+        },
+        tx,
+      );
+    });
+
+    const userSummary = { id: user.id, email: user.email, globalRole: GlobalRole.CLIENT_ADMIN };
+    const tokens = await this.sessionService.createSession(userSummary, meta);
+    return {
+      message: 'Compte promu Administrateur Client avec succès.',
+      user: userSummary,
+      tokens,
+    };
   }
 
   async anonymizeAccount(userId: string, ipAddress?: string): Promise<{ message: string }> {

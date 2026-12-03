@@ -12,7 +12,7 @@ export class RealtimeController {
     @Req() req: RequestWithUser,
     @Param('hackathonId', ParseUUIDPipe) hackathonId: string,
   ) {
-    return this.realtimeService.getOrganizerLiveSummary(req.user.sub, hackathonId);
+    return this.realtimeService.getOrganizerLiveSummary(req.user.sub, req.user.role, hackathonId);
   }
 
   @Get('participant-live')

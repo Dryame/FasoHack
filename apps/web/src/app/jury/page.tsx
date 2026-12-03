@@ -12,7 +12,7 @@ export default function JuryPage() {
   const [hackathonId, setHackathonId] = useState('');
   const [items, setItems] = useState<Array<{ participationId: string; submission: SubmissionItem; project: ProjectItem }>>([]);
   const [criterionId, setCriterionId] = useState('');
-  const [score, setScore] = useState(15);
+  const [score, setScore] = useState(8);
   const [comment, setComment] = useState('');
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -32,7 +32,7 @@ export default function JuryPage() {
     try {
       await sdk.evaluation.submitScore(hackathonId.trim(), submissionId, {
         criterionId: criterionId.trim(),
-        score: Number(score),
+        score: Math.trunc(Number(score)),
         comment: comment || undefined,
         finalize,
       });
@@ -68,7 +68,7 @@ export default function JuryPage() {
               <p className="text-slate-600">{item.submission.description}</p>
               <input type="text" value={criterionId} onChange={(e) => setCriterionId(e.target.value)} placeholder="UUID Critère" className="w-full rounded border px-3 py-1.5 font-mono text-xs" />
               <div className="flex gap-2">
-                <input type="number" min={0} max={20} step={0.5} value={score} onChange={(e) => setScore(Number(e.target.value))} className="w-24 rounded border px-3 py-1.5" />
+                <input type="number" min={0} max={10} step={1} value={score} onChange={(e) => setScore(Math.min(10, Math.max(0, Math.trunc(Number(e.target.value)))))} aria-label="Note entière sur 10 (RG75)" className="w-24 rounded border px-3 py-1.5" />
                 <input type="text" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Commentaire justificatif" className="flex-1 rounded border px-3 py-1.5" />
               </div>
               <div className="flex gap-2">

@@ -105,3 +105,52 @@ export enum ContentReportStatus {
   DISMISSED = 'DISMISSED',
   ACTIONED = 'ACTIONED',
 }
+
+export const NOTIFICATION_EVENT_TYPES = [
+  'INVITATION',
+  'PARTICIPATION_STATUS',
+  'WAITLIST_DECISION',
+  'ANNOUNCEMENT',
+  'MILESTONE_REMINDER',
+  'RESULTS_PUBLISHED',
+  'NEW_OPPORTUNITY',
+] as const;
+
+export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number];
+
+export const ORGANIZATION_PERMISSIONS = [
+  'hackathon.create',
+  'organisation.members.manage',
+  'organisation.audit.read',
+] as const;
+
+export const HACKATHON_PERMISSIONS = [
+  'hackathon.update',
+  'hackathon.publish',
+  'hackathon.cancel',
+  'hackathon.archive',
+  'hackathon.delete_draft',
+  'hackathon.staff.manage',
+  'hackathon.participants.manage',
+  'hackathon.checkin.manage',
+  'hackathon.monitor',
+  'hackathon.criteria.manage',
+  'results.publish',
+  'results.publish_details',
+  'evaluation.score',
+  'support.handle',
+] as const;
+
+export const TEAM_PERMISSIONS = [
+  'team.update',
+  'team.delete',
+  'team.transfer_owner',
+  'team.members.manage',
+  'team.permissions.manage',
+  'team.invite',
+  'team.register',
+  'project.manage',
+  'project.visibility',
+  'project.view_private',
+  'submission.create',
+] as const;

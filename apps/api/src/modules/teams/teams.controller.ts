@@ -18,6 +18,8 @@ import {
   UpdateTeamDto,
   UpdateTeamMemberPermissionsDto,
 } from './dto/team.dto';
+import { StepUpAuthService } from '../../shared/security/step-up-auth.service';
+import { StepUpConfirmationDto } from '../auth/dto/step-up-confirmation.dto';
 import { InvitationsService } from './invitations.service';
 import { TeamsService } from './teams.service';
 
@@ -26,6 +28,7 @@ export class TeamsController {
   constructor(
     private readonly teamsService: TeamsService,
     private readonly invitationsService: InvitationsService,
+    private readonly stepUpAuth: StepUpAuthService,
   ) {}
 
   @Post('teams')
@@ -49,7 +52,12 @@ export class TeamsController {
   }
 
   @Delete('teams/:id')
-  remove(@Req() req: RequestWithUser, @Param('id', ParseUUIDPipe) id: string) {
+  async remove(
+    @Req() req: RequestWithUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: StepUpConfirmationDto,
+  ) {
+    await this.stepUpAuth.assertConfirmed(req.user.sub, dto);
     return this.teamsService.softDelete(req.user.sub, id, req.ip);
   }
 

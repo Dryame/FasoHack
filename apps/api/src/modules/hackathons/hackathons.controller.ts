@@ -53,6 +53,41 @@ export class HackathonsController {
   }
 
   @Public()
+  @Get('directory')
+  findPublicDirectory(
+    @Query('status') status?: HackathonStatus,
+    @Query('locationMode') locationMode?: LocationMode,
+    @Query('profile') profile?: ProfileType,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Headers('accept-language') acceptLanguage?: string,
+  ) {
+    const language = acceptLanguage?.toLowerCase().startsWith('en') ? LanguageCode.EN : LanguageCode.FR;
+    const parsedPage = page ? Number.parseInt(page, 10) : undefined;
+    const parsedLimit = limit ? Number.parseInt(limit, 10) : undefined;
+    return this.hackathonsService.findPublicDirectory({
+      status,
+      locationMode,
+      profile,
+      search,
+      language,
+      page: Number.isFinite(parsedPage) ? parsedPage : undefined,
+      limit: Number.isFinite(parsedLimit) ? parsedLimit : undefined,
+    });
+  }
+
+  @Get('mine')
+  findMine(@Req() req: RequestWithUser) {
+    return this.hackathonsService.findMyHackathons(req.user.sub);
+  }
+
+  @Get('manage/:id')
+  findForManagement(@Req() req: RequestWithUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.hackathonsService.findForManagement(req.user.sub, id);
+  }
+
+  @Public()
   @Get(':slug')
   findPublicBySlug(@Param('slug') slug: string, @Headers('accept-language') acceptLanguage?: string) {
     const language = acceptLanguage?.toLowerCase().startsWith('en') ? LanguageCode.EN : LanguageCode.FR;
@@ -96,6 +131,15 @@ export class HackathonsController {
     @Body() dto: AssignHackathonStaffDto,
   ) {
     return this.staffService.assignStaff(req.user.sub, id, dto, req.ip);
+  }
+
+  @Delete(':id/staff/:memberId')
+  removeStaff(
+    @Req() req: RequestWithUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('memberId', ParseUUIDPipe) memberId: string,
+  ) {
+    return this.staffService.removeStaff(req.user.sub, id, memberId, req.ip);
   }
 
   @Put(':id/evaluation-config')

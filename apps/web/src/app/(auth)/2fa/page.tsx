@@ -59,7 +59,7 @@ function TwoFactorInner() {
                 Ajoutez cette clé TOTP dans votre application d’authentification :
               </p>
               <code className="block break-all rounded bg-white p-2 font-mono text-xs">{setupData.secret}</code>
-              <p className="text-slate-600 break-all">URI : {setupData.otpauthUrl}</p>
+              <img src={setupData.qrCodeUrl} alt="QR Code 2FA" className="mx-auto h-40 w-40 rounded border bg-white p-1" />
             </div>
           )}
           <div>

@@ -66,7 +66,12 @@ export interface LoginOutcome {
 
 export interface TwoFactorSecretResponse {
   secret: string;
-  otpauthUrl: string;
+  qrCodeUrl: string;
+}
+
+export interface StepUpConfirmation {
+  currentPassword?: string;
+  totpCode?: string;
 }
 
 export interface SessionInfo {
@@ -191,6 +196,7 @@ export interface UpdateHackathonStep3Payload {
   endsAt: string;
   evaluationStartsAt: string;
   evaluationEndsAt: string;
+  phases?: HackathonPhaseInput[];
 }
 
 export interface UpdateHackathonStep4Payload {
@@ -199,6 +205,8 @@ export interface UpdateHackathonStep4Payload {
     rules: string;
     faq?: string;
   }>;
+  sponsors?: HackathonSponsorInput[];
+  resources?: HackathonResourceInput[];
 }
 
 export interface AssignHackathonStaffPayload {
@@ -508,4 +516,92 @@ export interface ProjectModerationMetadataItem {
   visibility: ProjectVisibility;
   isHiddenByAdmin: boolean;
   createdAt: string;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface UserLookupResult {
+  id: string;
+  firstName: string;
+  lastName: string;
+  profileType: ProfileType;
+}
+
+export interface OrganizationMemberItem {
+  id: string;
+  userId: string;
+  createdAt: string;
+  contextualRole: { code: string; label: string };
+  permissions: string[];
+  user: UserLookupResult;
+}
+
+export interface HackathonPhaseInput {
+  order: number;
+  startsAt: string;
+  endsAt: string;
+  translations: Array<{
+    language: LanguageCode;
+    name: string;
+    description?: string;
+  }>;
+}
+
+export interface HackathonSponsorInput {
+  name: string;
+  logoUrl?: string;
+  websiteUrl?: string;
+  tier?: string;
+  displayOrder?: number;
+}
+
+export interface HackathonResourceInput {
+  externalUrl?: string;
+  translations: Array<{
+    language: LanguageCode;
+    title: string;
+    description?: string;
+  }>;
+}
+
+export interface HackathonStaffMemberItem {
+  id: string;
+  userId: string;
+  role: HackathonMemberRole;
+  contextualRole: { code: string; label: string };
+  permissions: string[];
+  user: UserLookupResult;
+}
+
+export interface HackathonManageDetail extends HackathonPublicSummary {
+  juryQuorum: number;
+  juryAssignmentMode: JuryAssignmentMode;
+  phases: Array<{
+    id: string;
+    order: number;
+    startsAt: string;
+    endsAt: string;
+    translations: Array<{ language: LanguageCode; name: string; description?: string | null }>;
+  }>;
+  resources: Array<{
+    id: string;
+    externalUrl: string | null;
+    storageKey: string | null;
+    translations: Array<{ language: LanguageCode; title: string; description?: string | null }>;
+  }>;
+  criteria: Array<{
+    id: string;
+    weightPercent: number;
+    tieBreakerOrder: number;
+    translations: Array<{ language: LanguageCode; label: string; description?: string | null }>;
+  }>;
+  members: HackathonStaffMemberItem[];
+  juryAssignments: Array<{ id: string; juryMemberId: string; participationId: string }>;
+  myPermissions: string[];
 }

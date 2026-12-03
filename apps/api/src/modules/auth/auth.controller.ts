@@ -30,6 +30,8 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { PasswordResetService } from './password-reset.service';
 import { SessionService, type SessionTokens } from './session.service';
+import { StepUpAuthService } from '../../shared/security/step-up-auth.service';
+import { StepUpConfirmationDto } from './dto/step-up-confirmation.dto';
 import { TwoFactorService } from './two-factor.service';
 
 const ACCESS_COOKIE_MAX_AGE_MS = 15 * 60 * 1000;
@@ -45,6 +47,7 @@ export class AuthController {
     private readonly twoFactorService: TwoFactorService,
     private readonly sessionService: SessionService,
     private readonly passwordResetService: PasswordResetService,
+    private readonly stepUpAuth: StepUpAuthService,
     configService: ConfigService<EnvConfig, true>,
   ) {
     this.isProduction = configService.get('NODE_ENV', { infer: true }) === 'production';
@@ -190,8 +193,28 @@ export class AuthController {
     return { user: req.user };
   }
 
+  @Post('upgrade-client-admin')
+  @HttpCode(HttpStatus.OK)
+  async upgradeClientAdmin(
+    @Req() req: RequestWithUser,
+    @Body() dto: TwoFactorCodeDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.upgradeToClientAdmin(req.user.sub, dto.code, {
+      userAgent: req.headers['user-agent'],
+      ipAddress: req.ip,
+    });
+    this.setSessionCookies(res, result.tokens);
+    return { message: result.message, user: result.user };
+  }
+
   @Post('anonymize')
-  async anonymize(@Req() req: RequestWithUser, @Res({ passthrough: true }) res: Response) {
+  async anonymize(
+    @Req() req: RequestWithUser,
+    @Body() dto: StepUpConfirmationDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.stepUpAuth.assertConfirmed(req.user.sub, dto);
     const result = await this.authService.anonymizeAccount(req.user.sub, req.ip);
     this.clearAuthCookies(res);
     return result;

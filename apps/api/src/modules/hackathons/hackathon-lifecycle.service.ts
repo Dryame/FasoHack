@@ -63,7 +63,8 @@ export class HackathonLifecycleService {
         where: { id: hackathonId },
         data: { status: HackathonStatus.PUBLISHED },
       });
-      await this.auditService.record(
+      HackathonsService.invalidatePublicDirectoryCache();
+    await this.auditService.record(
         {
           actorId: userId,
           action: 'HACKATHON_PUBLISHED',
@@ -90,7 +91,8 @@ export class HackathonLifecycleService {
         where: { id: hackathonId },
         data: { status: targetStatus },
       });
-      await this.auditService.record(
+      HackathonsService.invalidatePublicDirectoryCache();
+    await this.auditService.record(
         {
           actorId: userId,
           action: 'HACKATHON_PHASE_CHANGED',
@@ -133,7 +135,8 @@ export class HackathonLifecycleService {
         data: { status: ParticipationStatus.CANCELLED, decisionReason: reason },
       });
 
-      await this.auditService.record(
+      HackathonsService.invalidatePublicDirectoryCache();
+    await this.auditService.record(
         {
           actorId: userId,
           action: 'HACKATHON_CANCELLED',
@@ -161,7 +164,8 @@ export class HackathonLifecycleService {
         where: { id: hackathonId },
         data: { status: HackathonStatus.ARCHIVED },
       });
-      await this.auditService.record(
+      HackathonsService.invalidatePublicDirectoryCache();
+    await this.auditService.record(
         {
           actorId: userId,
           action: 'HACKATHON_ARCHIVED',
@@ -185,7 +189,8 @@ export class HackathonLifecycleService {
 
     await this.prisma.$transaction(async (tx) => {
       await tx.hackathon.update({ where: { id: hackathonId }, data: { deletedAt: new Date() } });
-      await this.auditService.record(
+      HackathonsService.invalidatePublicDirectoryCache();
+    await this.auditService.record(
         {
           actorId: userId,
           action: 'HACKATHON_DRAFT_DELETED',

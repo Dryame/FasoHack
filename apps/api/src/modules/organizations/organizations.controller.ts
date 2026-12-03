@@ -50,6 +50,11 @@ export class OrganizationsController {
     return this.organizationsService.update(req.user.sub, id, dto, req.ip);
   }
 
+  @Get(':id/members')
+  listMembers(@Req() req: RequestWithUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.organizationsService.listMembers(req.user.sub, id);
+  }
+
   @Post(':id/members')
   addMember(
     @Req() req: RequestWithUser,

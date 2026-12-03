@@ -21,13 +21,16 @@ export class HttpTransport {
 
   constructor(private readonly config: ClientConfig) {}
 
-  async request<T>(path: string, init: RequestInit = {}, allowRefresh = true): Promise<T> {
+  async request<T>(path: string, init: RequestInit & { idempotencyKey?: string } = {}, allowRefresh = true): Promise<T> {
     const locale = this.config.getLocale ? this.config.getLocale() : 'fr';
     const headers = new Headers(init.headers);
     if (!headers.has('Content-Type') && !(init.body instanceof FormData)) {
       headers.set('Content-Type', 'application/json');
     }
     headers.set('Accept-Language', locale);
+    if (init.idempotencyKey && !headers.has('Idempotency-Key')) {
+      headers.set('Idempotency-Key', init.idempotencyKey);
+    }
 
     const response = await fetch(`${this.config.baseUrl}${path}`, {
       ...init,

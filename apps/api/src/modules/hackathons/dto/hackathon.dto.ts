@@ -69,7 +69,7 @@ export class CreateHackathonDto {
   location?: string;
 
   @IsOptional()
-  @IsUrl()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   bannerUrl?: string;
 
   @IsArray()
@@ -94,7 +94,7 @@ export class UpdateStep1Dto {
   location?: string;
 
   @IsOptional()
-  @IsUrl()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   bannerUrl?: string;
 
   @IsOptional()
@@ -130,6 +130,40 @@ export class UpdateStep2Dto {
   maxTeams?: number | null;
 }
 
+export class HackathonPhaseTranslationInputDto {
+  @IsEnum(LanguageCode)
+  language!: LanguageCode;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+}
+
+export class HackathonPhaseInputDto {
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  order!: number;
+
+  @IsDateString()
+  startsAt!: string;
+
+  @IsDateString()
+  endsAt!: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => HackathonPhaseTranslationInputDto)
+  translations!: HackathonPhaseTranslationInputDto[];
+}
+
 export class UpdateStep3Dto {
   @IsDateString()
   registrationOpensAt!: string;
@@ -151,6 +185,12 @@ export class UpdateStep3Dto {
 
   @IsDateString()
   evaluationEndsAt!: string;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => HackathonPhaseInputDto)
+  phases?: HackathonPhaseInputDto[];
 }
 
 export class HackathonRulesTranslationDto {
@@ -166,12 +206,77 @@ export class HackathonRulesTranslationDto {
   faq?: string;
 }
 
+export class HackathonSponsorInputDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  name!: string;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  logoUrl?: string;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  websiteUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  tier?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  displayOrder?: number;
+}
+
+export class HackathonResourceTranslationInputDto {
+  @IsEnum(LanguageCode)
+  language!: LanguageCode;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(140)
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+}
+
+export class HackathonResourceInputDto {
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  externalUrl?: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => HackathonResourceTranslationInputDto)
+  translations!: HackathonResourceTranslationInputDto[];
+}
+
 export class UpdateStep4Dto {
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => HackathonRulesTranslationDto)
   translations!: HackathonRulesTranslationDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => HackathonSponsorInputDto)
+  sponsors?: HackathonSponsorInputDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => HackathonResourceInputDto)
+  resources?: HackathonResourceInputDto[];
 }
 
 export class AssignHackathonStaffDto {
@@ -208,6 +313,7 @@ export class EvaluationCriterionInputDto {
 
   @IsInt()
   @Min(1)
+  @Max(100)
   tieBreakerOrder!: number;
 
   @IsArray()

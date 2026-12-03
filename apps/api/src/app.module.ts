@@ -1,8 +1,10 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
+import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
+import { CorrelationMiddleware } from './common/middleware/correlation.middleware';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { validateEnv } from './config/env.validation';
@@ -29,6 +31,16 @@ import { StorageModule } from './shared/storage/storage.module';
 const GLOBAL_THROTTLE_TTL_MS = 60_000;
 const GLOBAL_THROTTLE_LIMIT = 60;
 
+function resolveGlobalThrottleLimit(): number {
+  if (process.env.NODE_ENV === 'test') {
+    const parsed = Number(process.env.E2E_THROTTLE_LIMIT);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+  return GLOBAL_THROTTLE_LIMIT;
+}
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -39,7 +51,7 @@ const GLOBAL_THROTTLE_LIMIT = 60;
     ThrottlerModule.forRoot([
       {
         ttl: GLOBAL_THROTTLE_TTL_MS,
-        limit: GLOBAL_THROTTLE_LIMIT,
+        limit: resolveGlobalThrottleLimit(),
       },
     ]),
     PrismaModule,
@@ -67,6 +79,11 @@ const GLOBAL_THROTTLE_LIMIT = 60;
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(CorrelationMiddleware).forRoutes('*');
+  }
+}

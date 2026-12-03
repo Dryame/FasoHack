@@ -7,7 +7,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
+import type { RequestWithCorrelation } from '../middleware/correlation.middleware';
 
 @Catch()
 export class GlobalHttpExceptionFilter implements ExceptionFilter {
@@ -16,8 +17,8 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
-    const correlationId = crypto.randomUUID();
+    const request = ctx.getRequest<RequestWithCorrelation>();
+    const correlationId = request.correlationId ?? crypto.randomUUID();
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();

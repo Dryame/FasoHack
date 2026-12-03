@@ -44,10 +44,16 @@ export class HackathonStaffService {
     }
 
     const extraCodes = dto.permissionCodes ?? [];
-    this.authorizationService.assertNoEscalation(actorPerms, [
-      ...role.permissions.map((rp) => rp.permission.code),
-      ...extraCodes,
-    ]);
+    // RG65 : L anti-escalade porte sur les privilèges organisateur ou permissions supplémentaires explicites ;
+    // un titulaire de hackathon.staff.manage peut désigner un jury ou mentor (Annexe B).
+    if (dto.role === HackathonMemberRole.ORGANIZER) {
+      this.authorizationService.assertNoEscalation(actorPerms, [
+        ...role.permissions.map((rp) => rp.permission.code),
+        ...extraCodes,
+      ]);
+    } else if (extraCodes.length > 0) {
+      this.authorizationService.assertNoEscalation(actorPerms, extraCodes);
+    }
 
     const extraPermissions = extraCodes.length
       ? await this.prisma.permission.findMany({ where: { code: { in: extraCodes } } })
@@ -80,6 +86,49 @@ export class HackathonStaffService {
       );
       return member;
     });
+  }
+
+  async removeStaff(actorId: string, hackathonId: string, memberId: string, ipAddress?: string) {
+    const hackathon = await this.hackathonsService.assertEditable(actorId, hackathonId, 'hackathon.staff.manage');
+    const actorPerms = await this.authorizationService.getHackathonPermissions(actorId, hackathonId);
+
+    const target = await this.prisma.hackathonMember.findUnique({
+      where: { id: memberId },
+      include: {
+        contextualRole: { include: { permissions: { include: { permission: true } } } },
+        permissions: { include: { permission: true } },
+      },
+    });
+    if (!target || target.hackathonId !== hackathonId) {
+      throw new NotFoundException('Membre du hackathon introuvable.');
+    }
+
+    // RG65 : Anti-escalade au retrait
+    const targetCodes = [
+      ...target.contextualRole.permissions.map((rp) => rp.permission.code),
+      ...target.permissions.map((p) => p.permission.code),
+    ];
+    this.authorizationService.assertNoEscalation(actorPerms, targetCodes);
+
+    if (target.contextualRole.code === 'HACKATHON_LEAD_ORGANIZER') {
+      const leadCount = await this.prisma.hackathonMember.count({
+        where: { hackathonId, contextualRole: { code: 'HACKATHON_LEAD_ORGANIZER' } },
+      });
+      if (leadCount <= 1) {
+        throw new BadRequestException("Impossible de retirer le dernier organisateur principal du hackathon.");
+      }
+    }
+
+    await this.prisma.hackathonMember.delete({ where: { id: memberId } });
+    await this.auditService.record({
+      actorId,
+      action: 'HACKATHON_STAFF_REMOVED',
+      targetType: 'HackathonMember',
+      targetId: memberId,
+      organizationId: hackathon.organizationId,
+      ipAddress,
+    });
+    return { message: 'Membre retiré du hackathon.' };
   }
 
   async updateEvaluationConfig(

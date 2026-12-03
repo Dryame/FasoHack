@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import {
   AnnouncementTarget,
+  GlobalRole,
   HackathonStatus,
   OrganizationStatus,
   ParticipationStatus,
@@ -26,7 +27,7 @@ export class RealtimeService {
   ) {}
 
   // SUI-01 à SUI-04, SUI-06, SUI-08 : Vue de suivi en direct pour l'organisateur (zéro classement D22/RG63)
-  async getOrganizerLiveSummary(actorId: string, hackathonId: string) {
+  async getOrganizerLiveSummary(actorId: string, actorRole: GlobalRole, hackathonId: string) {
     const hackathon = await this.assertHackathonMonitorAccess(actorId, hackathonId);
 
     const [
@@ -53,7 +54,7 @@ export class RealtimeService {
       this.prisma.supportRequest.count({
         where: { hackathonId, status: { in: ['OPEN', 'IN_PROGRESS'] } },
       }),
-      this.prisma.auditLog.findMany({
+      this.prisma.runWithRlsContext({ userId: actorId, globalRole: actorRole }, (tx) => tx.auditLog.findMany({
         where: { organizationId: hackathon.organizationId },
         orderBy: { createdAt: 'desc' },
         take: 25,
@@ -65,7 +66,7 @@ export class RealtimeService {
           actorId: true,
           createdAt: true,
         },
-      }),
+      })),
     ]);
 
     const statusCounts: Record<ParticipationStatus, number> = {

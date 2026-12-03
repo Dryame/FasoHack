@@ -18,6 +18,9 @@ export interface EnvConfig {
   HMAC_BLIND_INDEX_KEY: string;
   SMTP_HOST: string;
   SMTP_PORT: number;
+  SMTP_SECURE: boolean;
+  SMTP_USER: string;
+  SMTP_PASS: string;
   SMTP_FROM: string;
   REDIS_HOST: string;
   REDIS_PORT: number;
@@ -35,7 +38,7 @@ export interface EnvConfig {
 
 const VALID_NODE_ENVS: readonly NodeEnvironment[] = ['development', 'production', 'test'];
 const DEFAULT_PORT = 3001;
-const DEFAULT_SMTP_PORT = 1025;
+const DEFAULT_SMTP_PORT = 465;
 const DEFAULT_REDIS_PORT = 6379;
 const DEFAULT_CLAMAV_PORT = 3310;
 const DEFAULT_REFRESH_DAYS = 7;
@@ -158,6 +161,8 @@ export function validateEnv(rawEnv: Record<string, unknown>): EnvConfig {
     nodeEnv === 'production'
       ? requireString(rawEnv, 'S3_SECRET_KEY')
       : optionalString(rawEnv, 'S3_SECRET_KEY', 'fasohack_minio_secret');
+  const smtpPort = parsePositiveInt(rawEnv['SMTP_PORT'], DEFAULT_SMTP_PORT, 'SMTP_PORT');
+  const smtpUser = optionalString(rawEnv, 'SMTP_USER', '');
 
   return {
     NODE_ENV: nodeEnv,
@@ -184,9 +189,16 @@ export function validateEnv(rawEnv: Record<string, unknown>): EnvConfig {
     ENCRYPTION_MASTER_KEY: parseHex256Key(rawEnv, 'ENCRYPTION_MASTER_KEY'),
     ENCRYPTION_PREVIOUS_KEYS: parsePreviousKeys(rawEnv['ENCRYPTION_PREVIOUS_KEYS']),
     HMAC_BLIND_INDEX_KEY: parseHex256Key(rawEnv, 'HMAC_BLIND_INDEX_KEY'),
-    SMTP_HOST: optionalString(rawEnv, 'SMTP_HOST', 'localhost'),
-    SMTP_PORT: parsePositiveInt(rawEnv['SMTP_PORT'], DEFAULT_SMTP_PORT, 'SMTP_PORT'),
-    SMTP_FROM: optionalString(rawEnv, 'SMTP_FROM', 'no-reply@fasohack.bf'),
+    SMTP_HOST: optionalString(rawEnv, 'SMTP_HOST', 'smtp.gmail.com'),
+    SMTP_PORT: smtpPort,
+    SMTP_SECURE: parseBoolean(rawEnv['SMTP_SECURE'], smtpPort === 465),
+    SMTP_USER: smtpUser,
+    SMTP_PASS: optionalString(rawEnv, 'SMTP_PASS', ''),
+    SMTP_FROM: optionalString(
+      rawEnv,
+      'SMTP_FROM',
+      smtpUser.length > 0 ? `FasoHack <${smtpUser}>` : 'no-reply@fasohack.bf',
+    ),
     REDIS_HOST: optionalString(rawEnv, 'REDIS_HOST', 'localhost'),
     REDIS_PORT: parsePositiveInt(rawEnv['REDIS_PORT'], DEFAULT_REDIS_PORT, 'REDIS_PORT'),
     REDIS_PASSWORD: redisPassword,

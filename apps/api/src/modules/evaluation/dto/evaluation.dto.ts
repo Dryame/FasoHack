@@ -10,6 +10,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  Matches,
   MaxLength,
   Min,
   MinLength,
@@ -156,4 +157,14 @@ export class AssignSpecialLaureateDto {
 export class PublishResultsDto {
   @IsBoolean()
   confirmPublication!: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  currentPassword?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{6}$/)
+  totpCode?: string;
 }

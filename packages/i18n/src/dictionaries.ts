@@ -44,6 +44,8 @@ export interface TranslationDictionary {
     noData: string;
     errorGeneric: string;
     savedSuccess: string;
+    pageLabel: string;
+    resultsCount: string;
   };
   auth: {
     loginTitle: string;
@@ -79,6 +81,8 @@ export interface TranslationDictionary {
     supportStatus: Record<string, string>;
     scanStatus: Record<string, string>;
     visibility: Record<string, string>;
+    notificationEvents: Record<string, string>;
+    permissionLabels: Record<string, string>;
   };
   publicZone: {
     heroTitle: string;
@@ -115,10 +119,29 @@ export interface TranslationDictionary {
     publishLevelB: string;
     notificationsTitle: string;
     channelsTitle: string;
+    notificationMatrixTitle: string;
     opportunityAlertsTitle: string;
     adminConsoleTitle: string;
     rg53Notice: string;
     rg63Notice: string;
+    rg65Notice: string;
+  };
+  wizard: {
+    title: string;
+    myHackathonsTitle: string;
+    step1: string;
+    step2: string;
+    step3: string;
+    step4: string;
+    step5: string;
+    step6: string;
+    step7: string;
+    publicPreview: string;
+    saveStep: string;
+    publishNow: string;
+    deleteDraft: string;
+    cancelHackathon: string;
+    archiveHackathon: string;
   };
 }
 
@@ -166,6 +189,8 @@ export const frDictionary: TranslationDictionary = {
     noData: 'Aucune donnée disponible.',
     errorGeneric: 'Une erreur est survenue lors de l’opération.',
     savedSuccess: 'Modifications enregistrées.',
+    pageLabel: 'Page',
+    resultsCount: 'résultat(s)',
   },
   auth: {
     loginTitle: 'Connexion à FasoHack',
@@ -251,6 +276,45 @@ export const frDictionary: TranslationDictionary = {
       TEAM: 'Équipe uniquement',
       PUBLIC: 'Public (galerie)',
     },
+    notificationEvents: {
+      INVITATION: 'Invitations d’équipe',
+      PARTICIPATION_STATUS: 'Statut de participation',
+      WAITLIST_DECISION: 'Décision liste d’attente',
+      ANNOUNCEMENT: 'Annonces en direct',
+      MILESTONE_REMINDER: 'Rappels de jalons',
+      RESULTS_PUBLISHED: 'Publication des résultats',
+      NEW_OPPORTUNITY: 'Nouvelles opportunités',
+    },
+    permissionLabels: {
+      'hackathon.create': 'Créer / dupliquer un hackathon',
+      'organisation.members.manage': 'Gérer les membres de l’organisation',
+      'organisation.audit.read': 'Lire le journal d’audit organisation',
+      'hackathon.update': 'Modifier infos, calendrier & règlement',
+      'hackathon.publish': 'Publier le hackathon & annonces',
+      'hackathon.cancel': 'Annuler le hackathon (RG71)',
+      'hackathon.archive': 'Archiver le hackathon (RG87)',
+      'hackathon.delete_draft': 'Supprimer un brouillon',
+      'hackathon.staff.manage': 'Désigner staff, jury & mentors',
+      'hackathon.participants.manage': 'Valider / rejeter participations',
+      'hackathon.checkin.manage': 'Gérer le check-in présentiel',
+      'hackathon.monitor': 'Suivre la compétition en direct',
+      'hackathon.criteria.manage': 'Configurer critères, quorum & prix',
+      'results.publish': 'Publier le palmarès (Niveau A)',
+      'results.publish_details': 'Publier notes détaillées (Niveau B)',
+      'evaluation.score': 'Noter les soumissions (0–10)',
+      'support.handle': 'Traiter les demandes de support',
+      'team.update': 'Modifier l’équipe',
+      'team.delete': 'Supprimer l’équipe (RG73)',
+      'team.transfer_owner': 'Transférer la propriété (RG72)',
+      'team.members.manage': 'Gérer les membres',
+      'team.permissions.manage': 'Attribuer des permissions (RG65)',
+      'team.invite': 'Créer / révoquer des invitations',
+      'team.register': 'Inscrire / retirer l’équipe',
+      'project.manage': 'Gérer le projet d’équipe',
+      'project.visibility': 'Régler la visibilité (RG82)',
+      'project.view_private': 'Voir le projet privé (RG82)',
+      'submission.create': 'Déposer une soumission',
+    },
   },
   publicZone: {
     heroTitle: 'Innover ensemble pour le numérique au Burkina Faso',
@@ -287,10 +351,29 @@ export const frDictionary: TranslationDictionary = {
     publishLevelB: 'Publier les notes détaillées (Niveau B)',
     notificationsTitle: 'Centre de notifications',
     channelsTitle: 'Canaux vérifiés & consentements',
+    notificationMatrixTitle: 'Préférences par événement et canal (RG47)',
     opportunityAlertsTitle: 'Alertes d’opportunités',
     adminConsoleTitle: 'Console d’administration plateforme',
     rg53Notice: 'Conformément à la règle RG53, le Super-Admin n’accède jamais au contenu des projets ni aux livrables privés.',
     rg63Notice: 'Conformément à la règle RG63, aucun classement intermédiaire n’est divulgué avant la publication officielle.',
+    rg65Notice: 'Règle anti-escalade RG65 : vous ne pouvez déléguer que les permissions que vous détenez vous-même.',
+  },
+  wizard: {
+    title: 'Assistant de création en 7 étapes (Brouillon & Publication)',
+    myHackathonsTitle: 'Mes hackathons (brouillons et publiés)',
+    step1: '1. Infos générales',
+    step2: '2. Participants',
+    step3: '3. Calendrier & Phases',
+    step4: '4. Règlement & Sponsors',
+    step5: '5. Staff & Jury',
+    step6: '6. Critères & Prix',
+    step7: '7. Aperçu & Publication',
+    publicPreview: 'Aperçu public avant publication',
+    saveStep: 'Enregistrer cette étape',
+    publishNow: 'Publier le hackathon',
+    deleteDraft: 'Supprimer le brouillon',
+    cancelHackathon: 'Annuler (RG71)',
+    archiveHackathon: 'Archiver (RG87)',
   },
 };
 
@@ -338,6 +421,8 @@ export const enDictionary: TranslationDictionary = {
     noData: 'No data available.',
     errorGeneric: 'An error occurred while processing the request.',
     savedSuccess: 'Changes saved.',
+    pageLabel: 'Page',
+    resultsCount: 'result(s)',
   },
   auth: {
     loginTitle: 'Sign in to FasoHack',
@@ -423,6 +508,45 @@ export const enDictionary: TranslationDictionary = {
       TEAM: 'Team only',
       PUBLIC: 'Public (gallery)',
     },
+    notificationEvents: {
+      INVITATION: 'Team invitations',
+      PARTICIPATION_STATUS: 'Participation status',
+      WAITLIST_DECISION: 'Waitlist decisions',
+      ANNOUNCEMENT: 'Live announcements',
+      MILESTONE_REMINDER: 'Milestone reminders',
+      RESULTS_PUBLISHED: 'Results publication',
+      NEW_OPPORTUNITY: 'New opportunities',
+    },
+    permissionLabels: {
+      'hackathon.create': 'Create / duplicate hackathon',
+      'organisation.members.manage': 'Manage organization members',
+      'organisation.audit.read': 'Read organization audit log',
+      'hackathon.update': 'Edit details, calendar & rules',
+      'hackathon.publish': 'Publish hackathon & announcements',
+      'hackathon.cancel': 'Cancel hackathon (RG71)',
+      'hackathon.archive': 'Archive hackathon (RG87)',
+      'hackathon.delete_draft': 'Delete draft',
+      'hackathon.staff.manage': 'Assign organizers, jury & mentors',
+      'hackathon.participants.manage': 'Manage participants & waitlist',
+      'hackathon.checkin.manage': 'Manage on-site check-in',
+      'hackathon.monitor': 'Live monitoring',
+      'hackathon.criteria.manage': 'Configure criteria, quorum & prizes',
+      'results.publish': 'Publish winners (Level A)',
+      'results.publish_details': 'Publish detailed scores (Level B)',
+      'evaluation.score': 'Score submissions (0–10)',
+      'support.handle': 'Handle mentor support requests',
+      'team.update': 'Edit team details',
+      'team.delete': 'Delete team (RG73)',
+      'team.transfer_owner': 'Transfer ownership (RG72)',
+      'team.members.manage': 'Manage members',
+      'team.permissions.manage': 'Assign permissions (RG65)',
+      'team.invite': 'Create / revoke invitation links',
+      'team.register': 'Register / withdraw team',
+      'project.manage': 'Manage team project',
+      'project.visibility': 'Configure visibility (RG82)',
+      'project.view_private': 'View private project (RG82)',
+      'submission.create': 'Create submission',
+    },
   },
   publicZone: {
     heroTitle: 'Innovating together for digital impact in Burkina Faso',
@@ -459,9 +583,28 @@ export const enDictionary: TranslationDictionary = {
     publishLevelB: 'Publish detailed scores (Level B)',
     notificationsTitle: 'Notification Center',
     channelsTitle: 'Verified Channels & Consent',
+    notificationMatrixTitle: 'Preferences by event and channel (RG47)',
     opportunityAlertsTitle: 'Opportunity Alerts',
     adminConsoleTitle: 'Platform Super-Admin Console',
     rg53Notice: 'Per rule RG53, Super-Admins never access private project contents or submission files.',
     rg63Notice: 'Per rule RG63, live rankings are never exposed before official publication.',
+    rg65Notice: 'Anti-escalation RG65: you may only delegate permissions you hold yourself.',
+  },
+  wizard: {
+    title: '7-Step Creation Wizard (Draft & Publish)',
+    myHackathonsTitle: 'My Hackathons (Drafts & Published)',
+    step1: '1. General Info',
+    step2: '2. Participants',
+    step3: '3. Calendar & Phases',
+    step4: '4. Rules & Sponsors',
+    step5: '5. Staff & Jury',
+    step6: '6. Criteria & Prizes',
+    step7: '7. Preview & Publish',
+    publicPreview: 'Public preview before publishing',
+    saveStep: 'Save this step',
+    publishNow: 'Publish hackathon',
+    deleteDraft: 'Delete draft',
+    cancelHackathon: 'Cancel (RG71)',
+    archiveHackathon: 'Archive (RG87)',
   },
 };

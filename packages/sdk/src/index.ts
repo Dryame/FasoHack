@@ -11,6 +11,7 @@ import type {
   CreateOrganizationPayload,
   EligibilityCheckResult,
   FullRegisterPayload,
+  HackathonManageDetail,
   HackathonPublicSummary,
   HackathonStatus,
   InboxNotificationItem,
@@ -22,6 +23,7 @@ import type {
   NotificationChannelType,
   NotificationPreferenceItem,
   OpportunityAlertConfig,
+  OrganizationMemberItem,
   OrganizationSummary,
   OrganizerLiveSummary,
   ParticipantLiveStatus,
@@ -36,6 +38,7 @@ import type {
   PublicResultsPayload,
   RankingPreviewEntry,
   SessionInfo,
+  StepUpConfirmation,
   SubmissionFileItem,
   SubmissionItem,
   SubmitScorePayload,
@@ -48,8 +51,10 @@ import type {
   UpdateHackathonStep3Payload,
   UpdateHackathonStep4Payload,
   UpdateOrganizationPayload,
+  PaginatedResult,
   UploadUrlResponse,
   UpsertEvaluationConfigPayload,
+  UserLookupResult,
 } from '@fasohack/shared';
 import { ClientConfig, FasoHackApiError, HttpTransport } from './http';
 
@@ -98,7 +103,12 @@ export function createFasoHackClient(config: ClientConfig) {
           method: 'POST',
           body: JSON.stringify({ token, newPassword }),
         }),
-      anonymize: () => http.request<ApiMessageResponse>('/auth/anonymize', { method: 'POST' }),
+      upgradeToClientAdmin: (code: string) =>
+        http.request<LoginOutcome>('/auth/upgrade-client-admin', { method: 'POST', body: JSON.stringify({ code }) }),
+      lookupMemberByEmail: (email: string) =>
+        http.request<UserLookupResult>('/auth/users/lookup', { method: 'POST', body: JSON.stringify({ email }) }),
+      anonymize: (confirmation: StepUpConfirmation) =>
+        http.request<ApiMessageResponse>('/auth/anonymize', { method: 'POST', body: JSON.stringify(confirmation) }),
     },
 
     organizations: {
@@ -108,6 +118,8 @@ export function createFasoHackClient(config: ClientConfig) {
       getPublic: (slug: string) => http.request<OrganizationSummary>(`/organizations/${encodeURIComponent(slug)}`),
       update: (id: string, body: UpdateOrganizationPayload) =>
         http.request<OrganizationSummary>(`/organizations/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+      listMembers: (id: string) =>
+        http.request<{ myPermissions: string[]; members: OrganizationMemberItem[] }>(`/organizations/${id}/members`),
       addMember: (id: string, body: { userId: string; roleCode: 'ORG_ADMIN' | 'ORG_MEMBER'; permissionCodes?: string[] }) =>
         http.request<unknown>(`/organizations/${id}/members`, { method: 'POST', body: JSON.stringify(body) }),
       updateMemberPermissions: (id: string, memberId: string, permissionCodes: string[]) =>
@@ -135,6 +147,26 @@ export function createFasoHackClient(config: ClientConfig) {
             search: filters?.search,
           })}`,
         ),
+      listDirectory: (filters?: {
+        status?: HackathonStatus;
+        locationMode?: LocationMode;
+        profile?: ProfileType;
+        search?: string;
+        page?: number;
+        limit?: number;
+      }) =>
+        http.request<PaginatedResult<HackathonPublicSummary>>(
+          `/hackathons/directory${buildQuery({
+            status: filters?.status,
+            locationMode: filters?.locationMode,
+            profile: filters?.profile,
+            search: filters?.search,
+            page: filters?.page ? String(filters.page) : undefined,
+            limit: filters?.limit ? String(filters.limit) : undefined,
+          })}`,
+        ),
+      listMine: () => http.request<HackathonPublicSummary[]>('/hackathons/mine'),
+      getManageDetail: (id: string) => http.request<HackathonManageDetail>(`/hackathons/manage/${id}`),
       getPublicBySlug: (slug: string) =>
         http.request<HackathonPublicSummary>(`/hackathons/${encodeURIComponent(slug)}`),
       create: (body: CreateHackathonPayload) =>
@@ -151,6 +183,8 @@ export function createFasoHackClient(config: ClientConfig) {
         http.request<HackathonPublicSummary>(`/hackathons/${id}/steps/4`, { method: 'PATCH', body: JSON.stringify(body) }),
       assignStaff: (id: string, body: AssignHackathonStaffPayload) =>
         http.request<unknown>(`/hackathons/${id}/staff`, { method: 'PUT', body: JSON.stringify(body) }),
+      removeStaff: (id: string, memberId: string) =>
+        http.request<ApiMessageResponse>(`/hackathons/${id}/staff/${memberId}`, { method: 'DELETE' }),
       updateEvaluationConfig: (id: string, body: UpsertEvaluationConfigPayload) =>
         http.request<unknown>(`/hackathons/${id}/evaluation-config`, { method: 'PUT', body: JSON.stringify(body) }),
       publish: (id: string) =>
@@ -178,7 +212,8 @@ export function createFasoHackClient(config: ClientConfig) {
       getById: (id: string) => http.request<TeamSummary>(`/teams/${id}`),
       update: (id: string, body: { name?: string; description?: string; isPublic?: boolean }) =>
         http.request<TeamSummary>(`/teams/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
-      remove: (id: string) => http.request<ApiMessageResponse>(`/teams/${id}`, { method: 'DELETE' }),
+      remove: (id: string, confirmation: StepUpConfirmation) =>
+        http.request<ApiMessageResponse>(`/teams/${id}`, { method: 'DELETE', body: JSON.stringify(confirmation) }),
       transferOwnership: (id: string, newOwnerUserId: string) =>
         http.request<ApiMessageResponse>(`/teams/${id}/transfer-owner`, {
           method: 'POST',
@@ -206,15 +241,17 @@ export function createFasoHackClient(config: ClientConfig) {
     participations: {
       checkEligibility: (hackathonId: string, teamId: string) =>
         http.request<EligibilityCheckResult>(`/hackathons/${hackathonId}/eligibility/${teamId}`),
-      registerTeam: (hackathonId: string, teamId: string) =>
+      registerTeam: (hackathonId: string, teamId: string, idempotencyKey?: string) =>
         http.request<ParticipationItem>(`/hackathons/${hackathonId}/participations`, {
           method: 'POST',
           body: JSON.stringify({ teamId }),
+          idempotencyKey,
         }),
-      registerSolo: (hackathonId: string, teamName?: string) =>
+      registerSolo: (hackathonId: string, teamName?: string, idempotencyKey?: string) =>
         http.request<ParticipationItem>(`/hackathons/${hackathonId}/participations/solo`, {
           method: 'POST',
           body: JSON.stringify({ teamName }),
+          idempotencyKey,
         }),
       list: (
         hackathonId: string,
@@ -318,15 +355,17 @@ export function createFasoHackClient(config: ClientConfig) {
           method: 'POST',
           body: JSON.stringify({ prizeId, participationId }),
         }),
-      publishResults: (hackathonId: string) =>
+      publishResults: (hackathonId: string, confirmation: StepUpConfirmation, idempotencyKey?: string) =>
         http.request<unknown>(`/hackathons/${hackathonId}/results/publish`, {
           method: 'POST',
-          body: JSON.stringify({ confirmPublication: true }),
+          body: JSON.stringify({ confirmPublication: true, ...confirmation }),
+          idempotencyKey,
         }),
-      publishDetailedScores: (hackathonId: string) =>
+      publishDetailedScores: (hackathonId: string, confirmation: StepUpConfirmation, idempotencyKey?: string) =>
         http.request<unknown>(`/hackathons/${hackathonId}/results/publish-details`, {
           method: 'POST',
-          body: JSON.stringify({ confirmPublication: true }),
+          body: JSON.stringify({ confirmPublication: true, ...confirmation }),
+          idempotencyKey,
         }),
       getMyTeamScores: (hackathonId: string, participationId: string) =>
         http.request<unknown>(`/hackathons/${hackathonId}/participations/${participationId}/scores`),
