@@ -11,14 +11,14 @@ export function StatusBadge({
   tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 }) {
   const styles: Record<string, string> = {
-    neutral: 'bg-slate-100 text-slate-800 border-slate-200',
-    success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    warning: 'bg-amber-50 text-amber-900 border-amber-200',
+    neutral: 'bg-slate-100 text-slate-700 border-slate-200/80',
+    success: 'bg-[#E3F5EA] text-[#045D2F] border-[#BDE4CC]',
+    warning: 'bg-[#FEF6D8] text-[#855A00] border-[#F6DF8D]',
     danger: 'bg-rose-50 text-rose-800 border-rose-200',
-    info: 'bg-sky-50 text-sky-800 border-sky-200',
+    info: 'bg-[#E6F1FE] text-[#0E56A8] border-[#C2DCFA]',
   };
   return (
-    <span className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${styles[tone]}`}>
+    <span className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold ${styles[tone]}`}>
       {label}
     </span>
   );
@@ -35,11 +35,11 @@ export function FeedbackBanner({
     kind === 'error'
       ? 'border-rose-300 bg-rose-50 text-rose-900'
       : kind === 'warning'
-        ? 'border-amber-300 bg-amber-50 text-amber-900'
-        : 'border-emerald-300 bg-emerald-50 text-emerald-900';
+        ? 'border-[#F5D67B] bg-[#FEF9E6] text-[#7A5200]'
+        : 'border-[#B6E2C7] bg-[#EAF7EF] text-[#045D2F]';
 
   return (
-    <div role="alert" className={`flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm ${styles}`}>
+    <div role="alert" className={`flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm shadow-sm ${styles}`}>
       {kind === 'success' ? (
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
       ) : (
@@ -62,10 +62,12 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}>
+    <section
+      className={`rounded-2xl border border-emerald-950/10 bg-white p-5 sm:p-6 shadow-[0_8px_28px_rgba(4,93,47,0.05)] ${className}`}
+    >
       {(title || subtitle) && (
         <header className="mb-4 border-b border-slate-100 pb-3">
-          {title && <h2 className="text-lg font-semibold text-slate-900">{title}</h2>}
+          {title && <h2 className="text-lg font-bold text-[#0B1B2B]">{title}</h2>}
           {subtitle && <p className="mt-0.5 text-sm text-slate-600">{subtitle}</p>}
         </header>
       )}
@@ -106,8 +108,8 @@ export function ServerCountdown({
   const secs = remainingSeconds % 60;
 
   return (
-    <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-900">
-      <Clock className="h-4 w-4 text-emerald-700" />
+    <div className="inline-flex items-center gap-2 rounded-full border border-[#B6E2C7] bg-[#EAF7EF] px-4 py-1.5 text-sm font-medium text-[#045D2F]">
+      <Clock className="h-4 w-4 text-[#045D2F]" />
       <span>{label} :</span>
       <span className="font-mono font-bold">
         {days > 0 ? `${days}j ` : ''}

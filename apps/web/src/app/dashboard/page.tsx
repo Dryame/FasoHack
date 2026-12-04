@@ -25,7 +25,7 @@ export default function DashboardPage() {
     return (
       <Card title={dict.nav.dashboard}>
         <p className="text-sm text-slate-600 mb-3">Veuillez vous connecter pour accéder à votre espace.</p>
-        <Link href="/login" className="inline-block rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">
+        <Link href="/login" className="inline-block rounded-full bg-[#045D2F] px-5 py-2 text-sm font-semibold text-white">
           {dict.nav.login}
         </Link>
       </Card>
@@ -34,22 +34,23 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-3xl bg-gradient-to-r from-[#024B27] via-[#045D2F] to-[#08733B] p-6 sm:p-7 text-white shadow-[0_12px_32px_rgba(4,93,47,0.12)] flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <span className="inline-block rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-[#F5B700]">
+            {dict.enums.profileType[user.profileType]}
+          </span>
+          <h1 className="mt-2 text-2xl font-extrabold">
             Bonjour {user.firstName} {user.lastName}
           </h1>
-          <p className="text-sm text-slate-600">
-            {dict.enums.profileType[user.profileType]} • {user.globalRole}
-          </p>
+          <p className="text-xs text-emerald-100/90">{user.globalRole}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/teams" className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold hover:bg-slate-100">
-            <Users className="h-4 w-4 text-emerald-700" />
+          <Link href="/teams" className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#045D2F] shadow-sm hover:bg-[#EAF7EF]">
+            <Users className="h-4 w-4" />
             {dict.nav.teams}
           </Link>
-          <Link href="/profile" className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold hover:bg-slate-100">
-            <Bell className="h-4 w-4 text-emerald-700" />
+          <Link href="/profile" className="inline-flex items-center gap-1.5 rounded-full bg-[#F5B700] px-4 py-2 text-xs font-bold text-[#0B1B2B] shadow-sm hover:bg-[#E2A900]">
+            <Bell className="h-4 w-4" />
             {dict.nav.profile}
           </Link>
         </div>
@@ -60,7 +61,7 @@ export default function DashboardPage() {
           {history.length === 0 ? (
             <div className="text-sm text-slate-600 space-y-2">
               <p>{dict.common.noData}</p>
-              <Link href="/hackathons" className="inline-block text-emerald-700 font-semibold hover:underline">
+              <Link href="/hackathons" className="inline-block text-[#045D2F] font-bold hover:underline">
                 {dict.publicZone.browseHackathons} →
               </Link>
             </div>
@@ -69,19 +70,19 @@ export default function DashboardPage() {
               {history.map((item) => {
                 const p = item.participation;
                 return (
-                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3.5 text-sm">
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-[#FAFCFB] p-4 text-sm">
                     <div>
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-bold text-[#0B1B2B]">
                         {p.team.name} — {item.hackathon.translations[0]?.title ?? item.hackathon.slug}
                       </p>
-                      <div className="mt-1 flex flex-wrap gap-2">
+                      <div className="mt-1.5 flex flex-wrap gap-2">
                         <StatusBadge label={dict.enums.participationStatus[p.status] ?? p.status} tone="info" />
                         <StatusBadge label={dict.enums.submissionStatus[p.submissionStatus] ?? p.submissionStatus} tone="neutral" />
                       </div>
                     </div>
                     <Link
                       href={`/workspace/participations/${p.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#045D2F] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#034724]"
                     >
                       <FolderGit2 className="h-3.5 w-3.5" />
                       {dict.workspace.projectWorkspace}
@@ -99,9 +100,9 @@ export default function DashboardPage() {
           ) : (
             <ul className="space-y-2.5 text-xs">
               {inbox.slice(0, 8).map((n) => (
-                <li key={n.id} className={`rounded-lg border p-2.5 ${n.readAt ? 'bg-white border-slate-200' : 'bg-emerald-50 border-emerald-200'}`}>
+                <li key={n.id} className={`rounded-xl border p-3 ${n.readAt ? 'bg-white border-slate-200' : 'bg-[#EAF7EF] border-[#BDE4CC]'}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900">{n.subject ?? n.eventType}</span>
+                    <span className="font-bold text-[#0B1B2B]">{n.subject ?? n.eventType}</span>
                     {!n.readAt && (
                       <button
                         type="button"
@@ -109,7 +110,7 @@ export default function DashboardPage() {
                           await sdk.notifications.markAsRead(n.id);
                           setInbox((prev) => prev.map((x) => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)));
                         }}
-                        className="text-emerald-700 underline"
+                        className="font-semibold text-[#045D2F] underline"
                       >
                         Lu
                       </button>
@@ -126,14 +127,14 @@ export default function DashboardPage() {
 
       <Card title="Accès rapides">
         <div className="flex flex-wrap gap-3 text-sm">
-          <Link href="/hackathons" className="rounded-md border px-3 py-2 hover:bg-slate-50">
-            <Trophy className="inline h-4 w-4 mr-1 text-amber-600" />
+          <Link href="/hackathons" className="rounded-xl bg-[#EEF8F2] border border-[#CDE9D7] px-4 py-2 font-semibold text-[#045D2F] hover:bg-[#DFF2E7]">
+            <Trophy className="inline h-4 w-4 mr-1.5 text-[#F5B700]" />
             {dict.publicZone.browseHackathons}
           </Link>
-          <Link href="/jury" className="rounded-md border px-3 py-2 hover:bg-slate-50">
+          <Link href="/jury" className="rounded-xl bg-[#EEF8F2] border border-[#CDE9D7] px-4 py-2 font-semibold text-[#045D2F] hover:bg-[#DFF2E7]">
             {dict.nav.jury}
           </Link>
-          <Link href="/organizer" className="rounded-md border px-3 py-2 hover:bg-slate-50">
+          <Link href="/organizer" className="rounded-xl bg-[#EEF8F2] border border-[#CDE9D7] px-4 py-2 font-semibold text-[#045D2F] hover:bg-[#DFF2E7]">
             {dict.nav.organizer}
           </Link>
         </div>

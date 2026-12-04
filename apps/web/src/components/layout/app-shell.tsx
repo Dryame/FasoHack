@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { GlobalRole } from '@fasohack/shared';
-import { Globe, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { Globe, LogIn, LogOut, Menu, X } from 'lucide-react';
 import { useApp } from '../../lib/context/app-context';
 import { sdk } from '../../lib/sdk';
 import { FeedbackBanner } from '../ui/primitives';
@@ -13,22 +13,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { locale, dict, setLocale, user, logout, platformStatus, isOnline } = useApp();
   const router = useRouter();
   const pathname = usePathname();
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !pathname) return;
-    const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    const loadMs = navEntry && navEntry.domContentLoadedEventEnd > 0
-      ? Math.round(navEntry.domContentLoadedEventEnd)
-      : Math.round(performance.now());
-    const deviceType = window.innerWidth < 768 ? 'MOBILE' : 'DESKTOP';
-    void sdk.admin.recordUxTelemetry(pathname, Math.min(loadMs, 60000), deviceType).catch(() => undefined);
-  }, [pathname]);
-
   const [mobileOpen, setMobileOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackCategory, setFeedbackCategory] = useState('UX');
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !pathname) return;
+    const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const loadMs =
+      navEntry && navEntry.domContentLoadedEventEnd > 0
+        ? Math.round(navEntry.domContentLoadedEventEnd)
+        : Math.round(performance.now());
+    const deviceType = window.innerWidth < 768 ? 'MOBILE' : 'DESKTOP';
+    void sdk.admin.recordUxTelemetry(pathname, Math.min(loadMs, 60000), deviceType).catch(() => undefined);
+  }, [pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -47,47 +47,66 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }, 1500);
   };
 
+  const navLinkClass = (href: string) => {
+    const active = href === '/' ? pathname === '/' : pathname?.startsWith(href);
+    return `rounded-xl px-3 py-1.5 text-sm font-medium transition whitespace-nowrap ${
+      active
+        ? 'bg-[#E7F5EC] text-[#045D2F] font-semibold border border-[#BDE4CC]/80'
+        : 'text-slate-700 hover:bg-slate-100 hover:text-[#045D2F]'
+    }`;
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col text-[#0B1B2B]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-emerald-800 focus:px-4 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-[#045D2F] focus:px-4 focus:py-2 focus:text-white"
       >
         {dict.nav.skipToContent}
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2 font-bold text-emerald-800 text-lg">
-              <ShieldCheck className="h-6 w-6 text-amber-500" />
-              <span>{dict.brand.name}</span>
+      <header className="sticky top-0 z-40 border-b border-emerald-950/10 bg-white/95 backdrop-blur shadow-[0_4px_20px_rgba(4,93,47,0.04)]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+          <div className="flex items-center gap-5 min-w-0">
+            <Link href="/" className="flex items-center shrink-0">
+              <img
+                src="/images/logo.png"
+                alt={dict.brand.name}
+                className="h-9 sm:h-10 w-auto object-contain"
+              />
             </Link>
-            <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-4 text-sm font-medium">
-              <Link href="/hackathons" className="text-slate-700 hover:text-emerald-700">
+            <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-1.5">
+              <Link href="/hackathons" className={navLinkClass('/hackathons')}>
                 {dict.nav.hackathons}
               </Link>
               {user && (
                 <>
-                  <Link href="/dashboard" className="text-slate-700 hover:text-emerald-700">
+                  <Link href="/dashboard" className={navLinkClass('/dashboard')}>
                     {dict.nav.dashboard}
                   </Link>
-                  <Link href="/teams" className="text-slate-700 hover:text-emerald-700">
+                  <Link href="/teams" className={navLinkClass('/teams')}>
                     {dict.nav.teams}
                   </Link>
-                  <Link href="/profile" className="text-slate-700 hover:text-emerald-700">
+                  <Link href="/profile" className={navLinkClass('/profile')}>
                     {dict.nav.profile}
                   </Link>
-                  <Link href="/jury" className="text-slate-700 hover:text-emerald-700">
+                  <Link href="/jury" className={navLinkClass('/jury')}>
                     {dict.nav.jury}
                   </Link>
                   {(user.globalRole === GlobalRole.CLIENT_ADMIN || user.globalRole === GlobalRole.SUPER_ADMIN) && (
-                    <Link href="/organizer" className="text-slate-700 hover:text-emerald-700">
+                    <Link href="/organizer" className={navLinkClass('/organizer')}>
                       {dict.nav.organizer}
                     </Link>
                   )}
                   {user.globalRole === GlobalRole.SUPER_ADMIN && (
-                    <Link href="/admin" className="text-rose-700 hover:text-rose-800 font-semibold">
+                    <Link
+                      href="/admin"
+                      className={`rounded-xl px-3 py-1.5 text-sm font-semibold transition whitespace-nowrap ${
+                        pathname?.startsWith('/admin')
+                          ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                          : 'text-rose-700 hover:bg-rose-50'
+                      }`}
+                    >
                       {dict.nav.admin}
                     </Link>
                   )}
@@ -96,14 +115,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')}
               aria-label="Changer de langue"
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#045D2F]/40 hover:bg-[#F4FAF6]"
             >
-              <Globe className="h-3.5 w-3.5" />
+              <Globe className="h-3.5 w-3.5 text-[#045D2F]" />
               <span>{locale.toUpperCase()}</span>
             </button>
 
@@ -111,7 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#0B1B2B] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#172D44] transition"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>{dict.nav.logout}</span>
@@ -120,13 +139,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="hidden sm:flex items-center gap-2">
                 <Link
                   href="/login"
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#045D2F] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#034724] transition shadow-sm"
                 >
-                  {dict.nav.login}
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>{dict.nav.login}</span>
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                  className="rounded-full border border-[#045D2F]/30 bg-[#F4FAF6] px-4 py-1.5 text-xs font-semibold text-[#045D2F] hover:bg-[#E7F5EC] transition"
                 >
                   {dict.nav.register}
                 </Link>
@@ -137,7 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="Menu"
-              className="md:hidden rounded-md p-1.5 text-slate-700 hover:bg-slate-100"
+              className="lg:hidden rounded-xl border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-100"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -145,42 +165,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {mobileOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2 text-sm">
-            <Link href="/hackathons" onClick={() => setMobileOpen(false)} className="block py-1 font-medium">
+          <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1.5 text-sm">
+            <Link href="/hackathons" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 font-medium hover:bg-[#F4FAF6]">
               {dict.nav.hackathons}
             </Link>
             {user ? (
               <>
-                <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="block py-1">
+                <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
                   {dict.nav.dashboard}
                 </Link>
-                <Link href="/teams" onClick={() => setMobileOpen(false)} className="block py-1">
+                <Link href="/teams" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
                   {dict.nav.teams}
                 </Link>
-                <Link href="/profile" onClick={() => setMobileOpen(false)} className="block py-1">
+                <Link href="/profile" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
                   {dict.nav.profile}
                 </Link>
-                <Link href="/organizer" onClick={() => setMobileOpen(false)} className="block py-1">
-                  {dict.nav.organizer}
-                </Link>
-                <Link href="/jury" onClick={() => setMobileOpen(false)} className="block py-1">
+                <Link href="/jury" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
                   {dict.nav.jury}
                 </Link>
+                {(user.globalRole === GlobalRole.CLIENT_ADMIN || user.globalRole === GlobalRole.SUPER_ADMIN) && (
+                  <Link href="/organizer" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
+                    {dict.nav.organizer}
+                  </Link>
+                )}
                 {user.globalRole === GlobalRole.SUPER_ADMIN && (
-                  <Link href="/admin" onClick={() => setMobileOpen(false)} className="block py-1 text-rose-700 font-semibold">
+                  <Link href="/admin" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 text-rose-700 font-semibold">
                     {dict.nav.admin}
                   </Link>
                 )}
-                <button type="button" onClick={handleLogout} className="mt-2 w-full rounded-md bg-slate-900 py-2 text-white">
+                <button type="button" onClick={handleLogout} className="mt-2 w-full rounded-full bg-[#0B1B2B] py-2 font-semibold text-white">
                   {dict.nav.logout}
                 </button>
               </>
             ) : (
               <div className="flex gap-2 pt-2">
-                <Link href="/login" onClick={() => setMobileOpen(false)} className="flex-1 text-center rounded-md border py-2">
+                <Link href="/login" onClick={() => setMobileOpen(false)} className="flex-1 text-center rounded-full bg-[#045D2F] py-2 font-semibold text-white">
                   {dict.nav.login}
                 </Link>
-                <Link href="/register" onClick={() => setMobileOpen(false)} className="flex-1 text-center rounded-md bg-emerald-700 py-2 text-white">
+                <Link href="/register" onClick={() => setMobileOpen(false)} className="flex-1 text-center rounded-full border border-[#045D2F]/30 py-2 font-semibold text-[#045D2F]">
                   {dict.nav.register}
                 </Link>
               </div>
@@ -206,26 +228,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-6 text-xs text-slate-600">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div>
-            <span className="font-semibold text-slate-800">{dict.brand.name}</span> — {dict.brand.country} ({dict.brand.timezoneLabel})
+      <footer className="bg-[#023B1E] text-emerald-100/90 py-6 text-xs mt-8 relative overflow-hidden">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 relative z-10">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center rounded-lg bg-white px-2.5 py-1 shadow-sm">
+              <img
+                src="/images/logo.png"
+                alt={dict.brand.name}
+                className="h-6 w-auto object-contain"
+              />
+            </span>
+            <span className="text-emerald-100/80">
+              Ensemble, construisons la souveraineté numérique du Burkina Faso ({dict.brand.timezoneLabel}).
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/legal" className="hover:text-emerald-700 hover:underline">
+          <div className="flex flex-wrap items-center gap-4 text-emerald-100">
+            <Link href="/legal" className="hover:text-[#F5B700] hover:underline">
               {dict.legal.legalNoticeLink}
             </Link>
-            <Link href="/privacy" className="hover:text-emerald-700 hover:underline">
+            <Link href="/privacy" className="hover:text-[#F5B700] hover:underline">
               {dict.legal.privacyLink}
             </Link>
-            <Link href="/terms" className="hover:text-emerald-700 hover:underline">
+            <Link href="/terms" className="hover:text-[#F5B700] hover:underline">
               {dict.legal.termsLink}
             </Link>
             {user && (
               <button
                 type="button"
                 onClick={() => setFeedbackOpen((prev) => !prev)}
-                className="underline hover:text-emerald-700"
+                className="rounded-full border border-emerald-400/30 px-3 py-1 font-semibold text-[#F5B700] hover:bg-white/10"
               >
                 Feedback plateforme
               </button>
@@ -233,15 +264,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         {feedbackOpen && user && (
-          <form onSubmit={handleSendFeedback} className="mx-auto mt-4 max-w-xl rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
+          <form onSubmit={handleSendFeedback} className="mx-auto mt-4 max-w-xl rounded-2xl border border-emerald-200 bg-white p-4 space-y-3 text-slate-900 shadow-lg relative z-10">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-800">Retour utilisateur (TRA-09)</span>
-              <button type="button" onClick={() => setFeedbackOpen(false)} className="text-slate-500">✕</button>
+              <span className="font-bold text-[#045D2F]">Retour utilisateur (TRA-09)</span>
+              <button type="button" onClick={() => setFeedbackOpen(false)} className="text-slate-500 hover:text-slate-800">✕</button>
             </div>
             <select
               value={feedbackCategory}
               onChange={(e) => setFeedbackCategory(e.target.value)}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
             >
               <option value="UX">Ergonomie / Interface</option>
               <option value="BUG">Anomalie technique</option>
@@ -253,10 +284,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               value={feedbackMsg}
               onChange={(e) => setFeedbackMsg(e.target.value)}
               placeholder="Décrivez votre retour..."
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
             />
             {feedbackSent && <FeedbackBanner kind="success" message={dict.common.savedSuccess} />}
-            <button type="submit" className="rounded-md bg-emerald-700 px-4 py-1.5 text-xs font-semibold text-white">
+            <button type="submit" className="rounded-full bg-[#045D2F] px-5 py-1.5 text-xs font-semibold text-white hover:bg-[#034724]">
               {dict.common.submit}
             </button>
           </form>
