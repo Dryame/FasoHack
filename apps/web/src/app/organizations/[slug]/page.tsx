@@ -1,39 +1,52 @@
-'use client';
+import type { Metadata } from 'next';
+import { OrganizationPublicClient } from './organization-public-client';
 
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import { OrganizationSummary } from '@fasohack/shared';
-import { ExternalLink } from 'lucide-react';
-import { useApp } from '../../../lib/context/app-context';
-import { sdk } from '../../../lib/sdk';
-import { Card, StatusBadge } from '../../../components/ui/primitives';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
-export default function OrganizationPublicPage() {
-  const { slug } = useParams<{ slug: string }>();
-  const { dict } = useApp();
-  const [org, setOrg] = useState<OrganizationSummary | null>(null);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const res = await fetch(`${API_BASE}/public/organizations/${encodeURIComponent(slug)}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      throw new Error('Not found');
+    }
+    const org = (await res.json()) as {
+      name: string;
+      description?: string | null;
+      logoUrl?: string | null;
+    };
+    const title = `${org.name} — FasoHack`;
+    const description =
+      org.description?.slice(0, 160) || `Organisation partenaire sur FasoHack.`;
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        type: 'website',
+        ...(org.logoUrl ? { images: [{ url: org.logoUrl }] } : {}),
+      },
+    };
+  } catch {
+    return {
+      title: 'Organisation — FasoHack',
+      description: 'Profil public organisation sur FasoHack.',
+    };
+  }
+}
 
-  useEffect(() => {
-    if (!slug) return;
-    void sdk.organizations.getPublic(slug).then(setOrg).catch(() => setOrg(null));
-  }, [slug]);
-
-  if (!org) return <p className="text-sm text-slate-500">{dict.common.loading}</p>;
-
-  return (
-    <Card title={org.name} subtitle={dict.enums.organizationType[org.type]}>
-      <div className="space-y-4 text-sm">
-        <StatusBadge label={org.status} tone={org.status === 'ACTIVE' ? 'success' : 'danger'} />
-        {org.description && <p className="whitespace-pre-line text-slate-700">{org.description}</p>}
-        <div className="flex flex-wrap gap-4 text-slate-600">
-          {org.contactEmail && <span>Contact : {org.contactEmail}</span>}
-          {org.websiteUrl && (
-            <a href={org.websiteUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-emerald-700 hover:underline">
-              Site officiel <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          )}
-        </div>
-      </div>
-    </Card>
-  );
+export default async function OrganizationPublicPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  return <OrganizationPublicClient slug={slug} />;
 }

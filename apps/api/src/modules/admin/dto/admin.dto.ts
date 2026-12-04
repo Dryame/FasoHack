@@ -106,3 +106,47 @@ export class AuditLogsQueryDto {
   @MaxLength(80)
   targetType?: string;
 }
+
+export class RecordUxTelemetryDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  path!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(120000)
+  loadMs!: number;
+
+  @IsString()
+  @MinLength(4)
+  @MaxLength(16)
+  deviceType!: 'MOBILE' | 'DESKTOP';
+}
+
+export class HandleFeedbackDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(20)
+  status!: 'NEW' | 'REVIEWED' | 'RESOLVED';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  adminNote?: string;
+}
+
+export class RecordBackupStatusDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(120)
+  artifactName!: string;
+
+  @IsString()
+  @MinLength(4)
+  @MaxLength(128)
+  checksumSha256!: string;
+
+  @IsBoolean()
+  verifiedRestore!: boolean;
+}

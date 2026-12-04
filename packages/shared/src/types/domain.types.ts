@@ -479,7 +479,34 @@ export interface PlatformPublicStatus {
   activeLanguages: LanguageCode[];
 }
 
+export interface AdminFeedbackItem {
+  id: string;
+  userId: string;
+  category: string;
+  message: string;
+  status: 'NEW' | 'REVIEWED' | 'RESOLVED';
+  adminNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminUserListItem {
+  id: string;
+  globalRole: GlobalRole;
+  status: UserStatus;
+  twoFactorEnabled: boolean;
+  preferredLanguage: LanguageCode;
+  createdAt: string;
+  profile: {
+    firstName: string;
+    lastName: string;
+    profileType: ProfileType;
+    city: string | null;
+  } | null;
+}
+
 export interface AdminMetricsSummary {
+  generatedAt?: string;
   usersTotal: number;
   organizationsTotal: number;
   hackathonsTotal: number;
@@ -487,6 +514,59 @@ export interface AdminMetricsSummary {
   openReports: number;
   notificationsSent24h?: number;
   notificationsFailed24h?: number;
+  notificationFailureRatePct?: number;
+  smsVolumeTotal?: number;
+  notifications?: Array<{ channel: NotificationChannelType | null; status: NotificationStatus; _count: { id: number } }>;
+  notificationsByEvent?: Array<{ eventType: string; status: NotificationStatus; _count: { id: number } }>;
+  uxFunnel?: {
+    verifiedUsers: number;
+    teamsTotal: number;
+    submittedProjects: number;
+    draftProjects: number;
+    verificationRatePct: number;
+    submissionAbandonmentPct: number;
+    clientTelemetry: {
+      samplesCount: number;
+      mobileSharePct: number;
+      desktopSharePct: number;
+      avgPageLoadMs: number;
+      slowPages: Array<{ path: string; count: number; maxLoadMs: number }>;
+    };
+  };
+  apiTelemetry?: {
+    totalRequests: number;
+    total4xx: number;
+    total5xx: number;
+    sampleCount: number;
+    p50Ms: number;
+    p95Ms: number;
+    errorRate4xxPct: number;
+    errorRate5xxPct: number;
+  };
+  bullmq?: {
+    waiting: number;
+    active: number;
+    completed: number;
+    failed: number;
+    delayed: number;
+    connected: boolean;
+  };
+  health?: {
+    database: 'UP' | 'DOWN';
+    redisQueue: 'UP' | 'STANDBY';
+    encryptionKeyVersion: number;
+    clamavEnabled: boolean;
+  };
+  operations?: {
+    lastSchedulerEvent: { action: string; createdAt: string } | null;
+    lastBackup: {
+      artifactName: string;
+      checksumSha256: string;
+      verifiedRestore: boolean;
+      recordedAt: string;
+    } | null;
+  };
+  alerts?: Array<{ code: string; severity: 'WARNING' | 'CRITICAL'; message: string }>;
 }
 
 export interface AuditLogItem {

@@ -1,5 +1,7 @@
 import type {
+  AdminFeedbackItem,
   AdminMetricsSummary,
+  AdminUserListItem,
   AnnouncementTarget,
   ApiMessageResponse,
   AssignHackathonStaffPayload,
@@ -511,7 +513,9 @@ export function createFasoHackClient(config: ClientConfig) {
         }),
       getMetrics: () => http.request<AdminMetricsSummary>('/admin/metrics'),
       listUsers: (search?: string) =>
-        http.request<AuthUserProfile[]>(`/admin/users${buildQuery({ search })}`),
+        http.request<AdminUserListItem[]>(`/admin/users${buildQuery({ search })}`),
+      forcePasswordReset: (id: string) =>
+        http.request<ApiMessageResponse>(`/admin/users/${id}/force-password-reset`, { method: 'POST' }),
       queryAuditLogs: (query?: { actorId?: string; action?: string; targetType?: string }) =>
         http.request<AuditLogItem[]>(
           `/admin/audit-logs${buildQuery({
@@ -553,6 +557,27 @@ export function createFasoHackClient(config: ClientConfig) {
         http.request<ProjectModerationMetadataItem[]>(
           `/admin/moderation/projects-metadata${buildQuery({ hackathonId })}`,
         ),
+      listFeedbacks: () => http.request<AdminFeedbackItem[]>('/admin/feedbacks'),
+      handleFeedback: (id: string, status: 'NEW' | 'REVIEWED' | 'RESOLVED', adminNote?: string) =>
+        http.request<AdminFeedbackItem>(`/admin/feedbacks/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status, adminNote }),
+        }),
+      recordBackupStatus: (artifactName: string, checksumSha256: string, verifiedRestore: boolean) =>
+        http.request<unknown>('/admin/operations/backup-record', {
+          method: 'POST',
+          body: JSON.stringify({ artifactName, checksumSha256, verifiedRestore }),
+        }),
+      rotateEncryptionKeys: () =>
+        http.request<{ targetVersion: number; rotatedChannels: number; rotatedTwoFactorSecrets: number }>(
+          '/admin/security/rotate-keys',
+          { method: 'POST' },
+        ),
+      recordUxTelemetry: (pathName: string, loadMs: number, deviceType: 'MOBILE' | 'DESKTOP') =>
+        http.request<{ recorded: boolean }>('/telemetry/ux', {
+          method: 'POST',
+          body: JSON.stringify({ path: pathName, loadMs, deviceType }),
+        }),
     },
   };
 }

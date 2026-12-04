@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
 import { CorrelationMiddleware } from './common/middleware/correlation.middleware';
+import { TelemetryModule } from './common/telemetry/telemetry.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { validateEnv } from './config/env.validation';
@@ -54,6 +55,7 @@ function resolveGlobalThrottleLimit(): number {
         limit: resolveGlobalThrottleLimit(),
       },
     ]),
+    TelemetryModule,
     PrismaModule,
     CryptoModule,
     MailerModule,

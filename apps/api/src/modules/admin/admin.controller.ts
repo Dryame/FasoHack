@@ -18,8 +18,11 @@ import {
   AuditLogsQueryDto,
   CreateContentReportDto,
   HandleContentReportDto,
+  HandleFeedbackDto,
   MaintenanceModeDto,
   PlatformBoundsDto,
+  RecordBackupStatusDto,
+  RecordUxTelemetryDto,
   SubmitFeedbackDto,
   SuspensionDto,
 } from './dto/admin.dto';
@@ -34,9 +37,15 @@ export class AdminController {
     return this.adminService.getPublicPlatformStatus();
   }
 
+  @Public()
+  @Post('telemetry/ux')
+  recordUxTelemetry(@Body() dto: RecordUxTelemetryDto) {
+    return this.adminService.recordUxTelemetry(dto);
+  }
+
   @Post('feedback')
   submitFeedback(@Req() req: RequestWithUser, @Body() dto: SubmitFeedbackDto) {
-    return this.adminService.submitFeedback(req.user.sub, dto);
+    return this.adminService.submitFeedback(req.user.sub, dto, req.ip);
   }
 
   @Post('reports')
@@ -51,9 +60,34 @@ export class AdminController {
   }
 
   @RequireGlobalRoles(GlobalRole.SUPER_ADMIN)
+  @Get('admin/feedbacks')
+  listFeedbacks() {
+    return this.adminService.listFeedbacks();
+  }
+
+  @RequireGlobalRoles(GlobalRole.SUPER_ADMIN)
+  @Patch('admin/feedbacks/:id')
+  handleFeedback(
+    @Req() req: RequestWithUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: HandleFeedbackDto,
+  ) {
+    return this.adminService.handleFeedback(req.user.sub, id, dto, req.ip);
+  }
+
+  @RequireGlobalRoles(GlobalRole.SUPER_ADMIN)
   @Get('admin/users')
   listUsers(@Query('search') search?: string) {
     return this.adminService.listUsers(search);
+  }
+
+  @RequireGlobalRoles(GlobalRole.SUPER_ADMIN)
+  @Post('admin/users/:id/force-password-reset')
+  forceUserPasswordReset(
+    @Req() req: RequestWithUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.adminService.forceUserPasswordReset(req.user.sub, id, req.ip);
   }
 
   @RequireGlobalRoles(GlobalRole.SUPER_ADMIN)
@@ -120,6 +154,18 @@ export class AdminController {
   @Put('admin/settings/bounds')
   updatePlatformBounds(@Req() req: RequestWithUser, @Body() dto: PlatformBoundsDto) {
     return this.adminService.updatePlatformBounds(req.user.sub, dto, req.ip);
+  }
+
+  @RequireGlobalRoles(GlobalRole.SUPER_ADMIN)
+  @Post('admin/operations/backup-record')
+  recordBackupStatus(@Req() req: RequestWithUser, @Body() dto: RecordBackupStatusDto) {
+    return this.adminService.recordBackupStatus(req.user.sub, dto, req.ip);
+  }
+
+  @RequireGlobalRoles(GlobalRole.SUPER_ADMIN)
+  @Post('admin/security/rotate-keys')
+  rotateEncryptionKeys(@Req() req: RequestWithUser) {
+    return this.adminService.rotateEncryptionKeys(req.user.sub, req.ip);
   }
 
   @RequireGlobalRoles(GlobalRole.SUPER_ADMIN)

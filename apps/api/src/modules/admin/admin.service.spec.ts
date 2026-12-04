@@ -7,6 +7,10 @@ import {
 } from '@prisma/client';
 import type { PrismaService } from '../../database/prisma/prisma.service';
 import type { AuditService } from '../audit/audit.service';
+import type { ConfigService } from '@nestjs/config';
+import type { EnvConfig } from '../../config/env.validation';
+import type { CryptoService } from '../../shared/crypto/crypto.service';
+import type { MailerService } from '../../shared/mail/mailer.service';
 import type { NotificationsService } from '../notifications/notifications.service';
 import { AdminService } from './admin.service';
 
@@ -111,5 +115,92 @@ describe('AdminService (RG08, RG67, RG68, RG72)', () => {
     });
     expect(ParticipationStatus.REGISTERED).toBe('REGISTERED');
     expect(TeamMemberStatus.REMOVED).toBe('REMOVED');
+  });
+
+  it('ré-chiffre les canaux et secrets 2FA obsolètes lors de la rotation de clés AES-256-GCM (ADM-02)', async () => {
+    const txMock = {
+      userChannel: { update: jest.fn().mockResolvedValue(undefined) },
+      user: { update: jest.fn().mockResolvedValue(undefined) },
+    };
+    const prismaMock = {
+      $transaction: jest.fn(async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)),
+      userChannel: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'ch-1', identifierEncrypted: 'v1:old', keyVersion: 1 }]),
+      },
+      user: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'u-1', twoFactorSecretEncrypted: 'v1:sec', twoFactorKeyVersion: 1 }]),
+      },
+    } as unknown as PrismaService;
+    const auditMock = { record: jest.fn().mockResolvedValue(undefined) } as unknown as AuditService;
+    const notificationsMock = {} as unknown as NotificationsService;
+    const cryptoMock = {
+      decrypt: jest.fn().mockReturnValue('plain-value'),
+      encrypt: jest.fn().mockReturnValue({ ciphertext: 'v2:new', keyVersion: 2 }),
+    } as unknown as CryptoService;
+    const configMock = {
+      get: jest.fn((key: keyof EnvConfig) =>
+        key === 'NODE_ENV' ? 'test' : key === 'ENCRYPTION_KEY_VERSION' ? 2 : undefined,
+      ),
+    } as unknown as ConfigService<EnvConfig, true>;
+
+    const service = new AdminService(
+      prismaMock,
+      auditMock,
+      notificationsMock,
+      cryptoMock,
+      undefined,
+      configMock,
+    );
+    const result = await service.rotateEncryptionKeys('sa-1');
+    expect(result).toEqual({
+      targetVersion: 2,
+      rotatedChannels: 1,
+      rotatedTwoFactorSecrets: 1,
+    });
+    expect(txMock.userChannel.update).toHaveBeenCalledWith({
+      where: { id: 'ch-1' },
+      data: { identifierEncrypted: 'v2:new', keyVersion: 2 },
+    });
+  });
+
+  it('force la réinitialisation du mot de passe et révoque les sessions actives (ADM-06)', async () => {
+    const txMock = {
+      verificationToken: { create: jest.fn().mockResolvedValue(undefined) },
+      session: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    };
+    const prismaMock = {
+      $transaction: jest.fn(async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)),
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'u-2',
+          email: 'user@fasohack.bf',
+          globalRole: GlobalRole.USER,
+          deletedAt: null,
+        }),
+      },
+    } as unknown as PrismaService;
+    const auditMock = { record: jest.fn().mockResolvedValue(undefined) } as unknown as AuditService;
+    const notificationsMock = {} as unknown as NotificationsService;
+    const cryptoMock = {
+      generateSecureToken: jest.fn().mockReturnValue('raw-tok'),
+      hashToken: jest.fn().mockReturnValue('hash-tok'),
+    } as unknown as CryptoService;
+    const mailerMock = { sendMail: jest.fn().mockResolvedValue(undefined) } as unknown as MailerService;
+
+    const service = new AdminService(
+      prismaMock,
+      auditMock,
+      notificationsMock,
+      cryptoMock,
+      mailerMock,
+    );
+    const res = await service.forceUserPasswordReset('sa-1', 'u-2');
+    expect(res.message).toContain('réinitialisation');
+    expect(txMock.session.updateMany).toHaveBeenCalled();
+    expect(mailerMock.sendMail).toHaveBeenCalled();
   });
 });

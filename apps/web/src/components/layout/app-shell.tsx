@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { GlobalRole } from '@fasohack/shared';
 import { Globe, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
 import { useApp } from '../../lib/context/app-context';
@@ -12,6 +12,18 @@ import { FeedbackBanner } from '../ui/primitives';
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { locale, dict, setLocale, user, logout, platformStatus, isOnline } = useApp();
   const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !pathname) return;
+    const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const loadMs = navEntry && navEntry.domContentLoadedEventEnd > 0
+      ? Math.round(navEntry.domContentLoadedEventEnd)
+      : Math.round(performance.now());
+    const deviceType = window.innerWidth < 768 ? 'MOBILE' : 'DESKTOP';
+    void sdk.admin.recordUxTelemetry(pathname, Math.min(loadMs, 60000), deviceType).catch(() => undefined);
+  }, [pathname]);
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackCategory, setFeedbackCategory] = useState('UX');
