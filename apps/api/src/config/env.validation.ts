@@ -1,5 +1,7 @@
 export type NodeEnvironment = 'development' | 'production' | 'test';
 export type JwtExpirationDuration = `${number}${'s' | 'm' | 'h' | 'd'}`;
+export type SmsProvider = 'LOG' | 'WEBHOOK' | 'TWILIO';
+export type S3SseMode = 'NONE' | 'AES256';
 
 export interface EnvConfig {
   NODE_ENV: NodeEnvironment;
@@ -22,6 +24,14 @@ export interface EnvConfig {
   SMTP_USER: string;
   SMTP_PASS: string;
   SMTP_FROM: string;
+  SMS_PROVIDER: SmsProvider;
+  SMS_API_URL: string;
+  SMS_API_KEY: string;
+  SMS_SENDER_ID: string;
+  WHATSAPP_API_URL: string;
+  WHATSAPP_PHONE_NUMBER_ID: string;
+  WHATSAPP_ACCESS_TOKEN: string;
+  WHATSAPP_TEMPLATE_NAMESPACE: string;
   REDIS_HOST: string;
   REDIS_PORT: number;
   REDIS_PASSWORD: string;
@@ -31,12 +41,16 @@ export interface EnvConfig {
   S3_SECRET_KEY: string;
   S3_BUCKET: string;
   S3_FORCE_PATH_STYLE: boolean;
+  S3_SSE_MODE: S3SseMode;
   CLAMAV_ENABLED: boolean;
+  CLAMAV_REQUIRED: boolean;
   CLAMAV_HOST: string;
   CLAMAV_PORT: number;
 }
 
 const VALID_NODE_ENVS: readonly NodeEnvironment[] = ['development', 'production', 'test'];
+const VALID_SMS_PROVIDERS: readonly SmsProvider[] = ['LOG', 'WEBHOOK', 'TWILIO'];
+const VALID_S3_SSE_MODES: readonly S3SseMode[] = ['NONE', 'AES256'];
 const DEFAULT_PORT = 3001;
 const DEFAULT_SMTP_PORT = 465;
 const DEFAULT_REDIS_PORT = 6379;
@@ -101,6 +115,26 @@ function parseNodeEnv(value: unknown): NodeEnvironment {
   throw new Error(`NODE_ENV invalide. Valeurs autorisées : ${VALID_NODE_ENVS.join(', ')}`);
 }
 
+function parseSmsProvider(value: unknown, apiUrl: string): SmsProvider {
+  if (value === undefined || (typeof value === 'string' && value.trim().length === 0)) {
+    return apiUrl.length > 0 ? 'WEBHOOK' : 'LOG';
+  }
+  if (typeof value === 'string' && VALID_SMS_PROVIDERS.includes(value.trim().toUpperCase() as SmsProvider)) {
+    return value.trim().toUpperCase() as SmsProvider;
+  }
+  throw new Error(`SMS_PROVIDER invalide. Valeurs autorisées : ${VALID_SMS_PROVIDERS.join(', ')}`);
+}
+
+function parseS3SseMode(value: unknown): S3SseMode {
+  if (value === undefined || (typeof value === 'string' && value.trim().length === 0)) {
+    return 'NONE';
+  }
+  if (typeof value === 'string' && VALID_S3_SSE_MODES.includes(value.trim().toUpperCase() as S3SseMode)) {
+    return value.trim().toUpperCase() as S3SseMode;
+  }
+  throw new Error(`S3_SSE_MODE invalide. Valeurs autorisées : ${VALID_S3_SSE_MODES.join(', ')}`);
+}
+
 function parsePemKey(rawEnv: Record<string, unknown>, key: string): string {
   const normalized = requireString(rawEnv, key).replace(/\\n/g, '\n');
   if (!normalized.includes('BEGIN ') || !normalized.includes('KEY-----')) {
@@ -163,6 +197,13 @@ export function validateEnv(rawEnv: Record<string, unknown>): EnvConfig {
       : optionalString(rawEnv, 'S3_SECRET_KEY', 'fasohack_minio_secret');
   const smtpPort = parsePositiveInt(rawEnv['SMTP_PORT'], DEFAULT_SMTP_PORT, 'SMTP_PORT');
   const smtpUser = optionalString(rawEnv, 'SMTP_USER', '');
+  const smsApiUrl = optionalString(rawEnv, 'SMS_API_URL', '');
+  const clamavEnabled = parseBoolean(rawEnv['CLAMAV_ENABLED'], false);
+  const clamavRequired = parseBoolean(rawEnv['CLAMAV_REQUIRED'], nodeEnv === 'production');
+
+  if (nodeEnv === 'production' && clamavRequired && !clamavEnabled) {
+    throw new Error('CLAMAV_ENABLED doit être activé en production lorsque CLAMAV_REQUIRED=true (RG39).');
+  }
 
   return {
     NODE_ENV: nodeEnv,
@@ -199,6 +240,14 @@ export function validateEnv(rawEnv: Record<string, unknown>): EnvConfig {
       'SMTP_FROM',
       smtpUser.length > 0 ? `FasoHack <${smtpUser}>` : 'no-reply@fasohack.bf',
     ),
+    SMS_PROVIDER: parseSmsProvider(rawEnv['SMS_PROVIDER'], smsApiUrl),
+    SMS_API_URL: smsApiUrl,
+    SMS_API_KEY: optionalString(rawEnv, 'SMS_API_KEY', ''),
+    SMS_SENDER_ID: optionalString(rawEnv, 'SMS_SENDER_ID', 'FasoHack'),
+    WHATSAPP_API_URL: optionalString(rawEnv, 'WHATSAPP_API_URL', 'https://graph.facebook.com/v21.0'),
+    WHATSAPP_PHONE_NUMBER_ID: optionalString(rawEnv, 'WHATSAPP_PHONE_NUMBER_ID', ''),
+    WHATSAPP_ACCESS_TOKEN: optionalString(rawEnv, 'WHATSAPP_ACCESS_TOKEN', ''),
+    WHATSAPP_TEMPLATE_NAMESPACE: optionalString(rawEnv, 'WHATSAPP_TEMPLATE_NAMESPACE', ''),
     REDIS_HOST: optionalString(rawEnv, 'REDIS_HOST', 'localhost'),
     REDIS_PORT: parsePositiveInt(rawEnv['REDIS_PORT'], DEFAULT_REDIS_PORT, 'REDIS_PORT'),
     REDIS_PASSWORD: redisPassword,
@@ -208,7 +257,9 @@ export function validateEnv(rawEnv: Record<string, unknown>): EnvConfig {
     S3_SECRET_KEY: s3SecretKey,
     S3_BUCKET: optionalString(rawEnv, 'S3_BUCKET', 'fasohack-submissions'),
     S3_FORCE_PATH_STYLE: parseBoolean(rawEnv['S3_FORCE_PATH_STYLE'], true),
-    CLAMAV_ENABLED: parseBoolean(rawEnv['CLAMAV_ENABLED'], false),
+    S3_SSE_MODE: parseS3SseMode(rawEnv['S3_SSE_MODE']),
+    CLAMAV_ENABLED: clamavEnabled,
+    CLAMAV_REQUIRED: clamavRequired,
     CLAMAV_HOST: optionalString(rawEnv, 'CLAMAV_HOST', 'localhost'),
     CLAMAV_PORT: parsePositiveInt(rawEnv['CLAMAV_PORT'], DEFAULT_CLAMAV_PORT, 'CLAMAV_PORT'),
   };

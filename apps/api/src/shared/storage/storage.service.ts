@@ -9,7 +9,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { EnvConfig } from '../../config/env.validation';
+import type { EnvConfig, S3SseMode } from '../../config/env.validation';
 
 const UPLOAD_URL_TTL_SECONDS = 900;
 const DOWNLOAD_URL_TTL_SECONDS = 300;
@@ -18,10 +18,12 @@ const DOWNLOAD_URL_TTL_SECONDS = 300;
 export class StorageService {
   private readonly client: S3Client;
   private readonly bucket: string;
+  private readonly sseMode: S3SseMode;
   private bucketVerified = false;
 
   constructor(configService: ConfigService<EnvConfig, true>) {
     this.bucket = configService.get('S3_BUCKET', { infer: true });
+    this.sseMode = configService.get('S3_SSE_MODE', { infer: true }) ?? 'NONE';
     this.client = new S3Client({
       region: configService.get('S3_REGION', { infer: true }),
       endpoint: configService.get('S3_ENDPOINT', { infer: true }),
@@ -61,6 +63,7 @@ export class StorageService {
       Key: storageKey,
       ContentType: mimeType,
       ContentLength: sizeBytes,
+      ...(this.sseMode === 'AES256' ? { ServerSideEncryption: 'AES256' } : {}),
     });
     const uploadUrl = await getSignedUrl(this.client, command, {
       expiresIn: UPLOAD_URL_TTL_SECONDS,

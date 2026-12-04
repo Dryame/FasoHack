@@ -1,5 +1,5 @@
 import * as net from 'node:net';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { FileScanStatus } from '@prisma/client';
 import type { EnvConfig } from '../../config/env.validation';
@@ -10,12 +10,15 @@ const EICAR_SIGNATURE = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
 
 @Injectable()
 export class ClamAvService {
+  private readonly logger = new Logger(ClamAvService.name);
   private readonly enabled: boolean;
+  private readonly required: boolean;
   private readonly host: string;
   private readonly port: number;
 
   constructor(configService: ConfigService<EnvConfig, true>) {
     this.enabled = configService.get('CLAMAV_ENABLED', { infer: true });
+    this.required = configService.get('CLAMAV_REQUIRED', { infer: true }) ?? false;
     this.host = configService.get('CLAMAV_HOST', { infer: true });
     this.port = configService.get('CLAMAV_PORT', { infer: true });
   }
@@ -26,6 +29,10 @@ export class ClamAvService {
       return FileScanStatus.INFECTED;
     }
     if (!this.enabled) {
+      if (this.required) {
+        this.logger.error('RG39: CLAMAV_REQUIRED actif mais CLAMAV_ENABLED=false — quarantaine forcée.');
+        return FileScanStatus.ERROR;
+      }
       return FileScanStatus.CLEAN;
     }
     return this.scanViaClamdTcp(content);

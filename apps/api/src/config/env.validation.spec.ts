@@ -38,4 +38,18 @@ describe('validateEnv', () => {
       validateEnv({ ...validBaseEnv, JWT_PUBLIC_KEY: 'not-a-pem' }),
     ).toThrow('JWT_PUBLIC_KEY');
   });
+
+  it('refuse le démarrage en production si CLAMAV_REQUIRED=true et CLAMAV_ENABLED=false', () => {
+    expect(() =>
+      validateEnv({
+        ...validBaseEnv,
+        NODE_ENV: 'production',
+        REDIS_PASSWORD: 'secret-redis-password',
+        S3_ACCESS_KEY: 'prod-key',
+        S3_SECRET_KEY: 'prod-secret',
+        CLAMAV_REQUIRED: 'true',
+        CLAMAV_ENABLED: 'false',
+      }),
+    ).toThrow('CLAMAV_ENABLED');
+  });
 });

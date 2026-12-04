@@ -34,6 +34,7 @@ export interface NotificationJobData {
   title: string;
   body: string;
   preferredChannel: NotificationChannelType | null;
+  language?: LanguageCode;
 }
 
 const THREE_ATTEMPTS = 3;
@@ -380,6 +381,7 @@ export class NotificationsService implements OnModuleDestroy {
         title: rendered.title,
         body: rendered.body,
         preferredChannel: eligibleChannel,
+        language,
       });
     }
 
