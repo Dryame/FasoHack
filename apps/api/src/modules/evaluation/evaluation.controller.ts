@@ -8,7 +8,9 @@ import {
   Post,
   Put,
   Req,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { Public } from '../../common/decorators/auth.decorators';
 import type { RequestWithUser } from '../../common/guards/jwt-auth.guard';
 import {
@@ -77,6 +79,19 @@ export class EvaluationController {
       hackathonId,
       submissionId,
       dto,
+      req.ip,
+    );
+  }
+
+  @Post('hackathons/:hackathonId/evaluation/remind-jury')
+  remindJury(
+    @Req() req: RequestWithUser,
+    @Param('hackathonId', ParseUUIDPipe) hackathonId: string,
+  ) {
+    return this.evaluationService.remindOverdueJuries(
+      req.user.sub,
+      req.user.role,
+      hackathonId,
       req.ip,
     );
   }
@@ -166,6 +181,22 @@ export class EvaluationController {
     @Param('hackathonId', ParseUUIDPipe) hackathonId: string,
   ) {
     return this.evaluationService.exportResultsCsv(req.user.sub, req.user.role, hackathonId);
+  }
+
+  @Get('hackathons/:hackathonId/results/export.pdf')
+  async exportResultsPdf(
+    @Req() req: RequestWithUser,
+    @Param('hackathonId', ParseUUIDPipe) hackathonId: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.evaluationService.exportResultsPdf(
+      req.user.sub,
+      req.user.role,
+      hackathonId,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="results.pdf"');
+    res.send(buffer);
   }
 
   @Public()

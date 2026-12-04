@@ -199,7 +199,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div>
             <span className="font-semibold text-slate-800">{dict.brand.name}</span> — {dict.brand.country} ({dict.brand.timezoneLabel})
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/legal" className="hover:text-emerald-700 hover:underline">
+              {dict.legal.legalNoticeLink}
+            </Link>
+            <Link href="/privacy" className="hover:text-emerald-700 hover:underline">
+              {dict.legal.privacyLink}
+            </Link>
+            <Link href="/terms" className="hover:text-emerald-700 hover:underline">
+              {dict.legal.termsLink}
+            </Link>
             {user && (
               <button
                 type="button"

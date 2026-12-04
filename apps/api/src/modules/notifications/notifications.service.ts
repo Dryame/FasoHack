@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, timingSafeEqual } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
@@ -481,5 +481,73 @@ export class NotificationsService implements OnModuleDestroy {
 
     const emailFirst = candidates.find((c) => c.channel === NotificationChannelType.EMAIL);
     return emailFirst?.channel ?? candidates[0].channel;
+  }
+
+  // PRO-04 : Lien et jeton HMAC de désinscription en un clic
+  buildUnsubscribeSignature(
+    userId: string,
+    eventType: string,
+    channel: NotificationChannelType,
+  ): string {
+    return this.crypto.blindIndex(`UNSUB:${userId}:${eventType}:${channel}`);
+  }
+
+  verifyUnsubscribeSignature(
+    userId: string,
+    eventType: string,
+    channel: NotificationChannelType,
+    signature: string,
+  ): boolean {
+    const expected = this.buildUnsubscribeSignature(userId, eventType, channel);
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(signature, 'utf8');
+    return a.length === b.length && timingSafeEqual(a, b);
+  }
+
+  async unsubscribeOneClick(
+    userId: string,
+    eventType: string,
+    channel: NotificationChannelType,
+    signature: string,
+    ipAddress?: string,
+  ) {
+    if (!eventType || !signature || !this.verifyUnsubscribeSignature(userId, eventType, channel, signature)) {
+      throw new BadRequestException('Lien de désinscription invalide ou altéré.');
+    }
+    if (eventType === 'SECURITY_ALERT' && channel === NotificationChannelType.EMAIL) {
+      throw new BadRequestException('RG46: Les alertes de sécurité par e-mail restent obligatoires.');
+    }
+
+    await this.prisma.notificationPreference.upsert({
+      where: {
+        userId_eventType_channel: {
+          userId,
+          eventType,
+          channel,
+        },
+      },
+      update: { enabled: false },
+      create: {
+        userId,
+        channel,
+        eventType,
+        enabled: false,
+      },
+    });
+
+    await this.audit.record({
+      actorId: userId,
+      action: 'NOTIFICATION_UNSUBSCRIBED_ONE_CLICK',
+      targetType: 'NotificationPreference',
+      targetId: `${channel}:${eventType}`,
+      ipAddress,
+    });
+
+    return {
+      unsubscribed: true,
+      channel,
+      eventType,
+      message: 'Vous avez été désinscrit(e) de cette catégorie de notification.',
+    };
   }
 }

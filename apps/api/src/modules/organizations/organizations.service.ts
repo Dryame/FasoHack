@@ -4,7 +4,15 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { GlobalRole, HackathonStatus, OrganizationStatus, Prisma, ProfileType } from '@prisma/client';
+import {
+  GlobalRole,
+  HackathonStatus,
+  OrganizationStatus,
+  ParticipationStatus,
+  Prisma,
+  ProfileType,
+  SubmissionStatus,
+} from '@prisma/client';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -287,6 +295,86 @@ export class OrganizationsService {
           profileType: m.user.profile?.profileType ?? ProfileType.STUDENT,
         },
       })),
+    };
+  }
+
+  // ORG-06 : Tableau de bord global de l’organisation (hackathons, inscriptions, soumissions)
+  async getDashboardStats(userId: string, organizationId: string) {
+    const perms = await this.authorizationService.getOrganizationPermissions(userId, organizationId);
+    if (perms.size === 0) {
+      throw new ForbiddenException("Accès refusé au tableau de bord de cette organisation.");
+    }
+
+    const [hackathons, uniqueMembers] = await Promise.all([
+      this.prisma.hackathon.findMany({
+        where: { organizationId, deletedAt: null },
+        include: {
+          translations: true,
+          participations: {
+            select: {
+              id: true,
+              status: true,
+              submissionStatus: true,
+            },
+          },
+          _count: { select: { members: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.participationMember.findMany({
+        where: {
+          leftAt: null,
+          participation: { hackathon: { organizationId, deletedAt: null } },
+        },
+        distinct: ['userId'],
+        select: { userId: true },
+      }),
+    ]);
+
+    const byStatus: Record<string, number> = {};
+    let totalParticipations = 0;
+    let acceptedParticipations = 0;
+    let waitlistedParticipations = 0;
+    let submittedProjects = 0;
+
+    const hackathonsSummary = hackathons.map((h) => {
+      byStatus[h.status] = (byStatus[h.status] ?? 0) + 1;
+      const accepted = h.participations.filter((p) => p.status === ParticipationStatus.ACCEPTED).length;
+      const waitlisted = h.participations.filter((p) => p.status === ParticipationStatus.WAITLISTED).length;
+      const submitted = h.participations.filter(
+        (p) =>
+          p.submissionStatus === SubmissionStatus.SUBMITTED ||
+          p.submissionStatus === SubmissionStatus.LOCKED,
+      ).length;
+
+      totalParticipations += h.participations.length;
+      acceptedParticipations += accepted;
+      waitlistedParticipations += waitlisted;
+      submittedProjects += submitted;
+
+      return {
+        id: h.id,
+        slug: h.slug,
+        status: h.status,
+        title: h.translations[0]?.title ?? h.slug,
+        participationsCount: h.participations.length,
+        acceptedCount: accepted,
+        waitlistedCount: waitlisted,
+        submittedCount: submitted,
+        staffCount: h._count.members,
+      };
+    });
+
+    return {
+      organizationId,
+      totalHackathons: hackathons.length,
+      byStatus,
+      totalParticipations,
+      acceptedParticipations,
+      waitlistedParticipations,
+      submittedProjects,
+      uniqueParticipantsCount: uniqueMembers.length,
+      hackathons: hackathonsSummary,
     };
   }
 

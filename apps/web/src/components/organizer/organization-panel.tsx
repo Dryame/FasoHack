@@ -5,6 +5,7 @@ import { formatOuagadougouDate } from '@fasohack/i18n';
 import {
   AuditLogItem,
   ORGANIZATION_PERMISSIONS,
+  OrganizationDashboardStats,
   OrganizationMemberItem,
   OrganizationSummary,
   OrganizationType,
@@ -33,6 +34,7 @@ export function OrganizationPanel({
   const [members, setMembers] = useState<OrganizationMemberItem[]>([]);
   const [myPermissions, setMyPermissions] = useState<string[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [dashboard, setDashboard] = useState<OrganizationDashboardStats | null>(null);
   const [showAudit, setShowAudit] = useState(false);
 
   const [lookupEmail, setLookupEmail] = useState('');
@@ -49,9 +51,13 @@ export function OrganizationPanel({
       return;
     }
     try {
-      const res = await sdk.organizations.listMembers(orgId);
+      const [res, dash] = await Promise.all([
+        sdk.organizations.listMembers(orgId),
+        sdk.organizations.getDashboard(orgId).catch(() => null),
+      ]);
       setMembers(res.members);
       setMyPermissions(res.myPermissions);
+      setDashboard(dash);
     } catch {
       setMembers([]);
       setMyPermissions([]);

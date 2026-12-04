@@ -143,6 +143,31 @@ export interface TranslationDictionary {
     cancelHackathon: string;
     archiveHackathon: string;
   };
+  legal: {
+    legalNoticeLink: string;
+    privacyLink: string;
+    termsLink: string;
+    legalNoticeTitle: string;
+    privacyTitle: string;
+    termsTitle: string;
+  };
+  extras: {
+    publicProfileVisible: string;
+    participationHistoryTitle: string;
+    credentialsSecurityTitle: string;
+    changePasswordBtn: string;
+    changeEmailBtn: string;
+    exportMyDataBtn: string;
+    exportPdfBtn: string;
+    remindJuryBtn: string;
+    orgDashboardTitle: string;
+    reportContentBtn: string;
+    reportReasonPlaceholder: string;
+    moderationTitle: string;
+    hideContentBtn: string;
+    restoreContentBtn: string;
+    unsubscribeTitle: string;
+  };
 }
 
 export const frDictionary: TranslationDictionary = {
@@ -375,6 +400,31 @@ export const frDictionary: TranslationDictionary = {
     cancelHackathon: 'Annuler (RG71)',
     archiveHackathon: 'Archiver (RG87)',
   },
+  legal: {
+    legalNoticeLink: 'Mentions légales',
+    privacyLink: 'Confidentialité (Loi 001-2021)',
+    termsLink: 'CGU',
+    legalNoticeTitle: 'Mentions légales — FasoHack',
+    privacyTitle: 'Politique de confidentialité & Protection des données (Loi N° 001-2021/AN)',
+    termsTitle: 'Conditions Générales d’Utilisation (CGU)',
+  },
+  extras: {
+    publicProfileVisible: 'Afficher mon nom dans les galeries et palmarès publics (PRO-02)',
+    participationHistoryTitle: 'Historique de mes participations & palmarès (PRO-06)',
+    credentialsSecurityTitle: 'Sécurité des identifiants (AUT-08) & Portabilité (AUT-12)',
+    changePasswordBtn: 'Mettre à jour le mot de passe',
+    changeEmailBtn: 'Changer l’adresse e-mail',
+    exportMyDataBtn: 'Télécharger mes données personnelles (JSON)',
+    exportPdfBtn: 'Exporter PDF (Résultats)',
+    remindJuryBtn: 'Relancer les jurés en retard (EVA-07)',
+    orgDashboardTitle: 'Tableau de bord global de l’organisation (ORG-06)',
+    reportContentBtn: 'Signaler ce contenu',
+    reportReasonPlaceholder: 'Motif du signalement (ex. plagiat, contenu inapproprié)...',
+    moderationTitle: 'Modération des contenus publics (PRJ-11 / ADM-08)',
+    hideContentBtn: 'Masquer',
+    restoreContentBtn: 'Réafficher',
+    unsubscribeTitle: 'Désinscription des notifications',
+  },
 };
 
 export const enDictionary: TranslationDictionary = {
@@ -606,5 +656,30 @@ export const enDictionary: TranslationDictionary = {
     deleteDraft: 'Delete draft',
     cancelHackathon: 'Cancel (RG71)',
     archiveHackathon: 'Archive (RG87)',
+  },
+  legal: {
+    legalNoticeLink: 'Legal Notice',
+    privacyLink: 'Privacy Policy (Law 001-2021)',
+    termsLink: 'Terms of Use',
+    legalNoticeTitle: 'Legal Notice — FasoHack',
+    privacyTitle: 'Privacy & Data Protection Policy (Burkina Faso Law No. 001-2021/AN)',
+    termsTitle: 'Terms of Use (ToU)',
+  },
+  extras: {
+    publicProfileVisible: 'Display my name on public project galleries and rankings (PRO-02)',
+    participationHistoryTitle: 'My Participation & Awards History (PRO-06)',
+    credentialsSecurityTitle: 'Account Security (AUT-08) & Data Portability (AUT-12)',
+    changePasswordBtn: 'Update Password',
+    changeEmailBtn: 'Request Email Change',
+    exportMyDataBtn: 'Download My Personal Data (JSON)',
+    exportPdfBtn: 'Export PDF (Results)',
+    remindJuryBtn: 'Remind Overdue Jurors (EVA-07)',
+    orgDashboardTitle: 'Organization Global Dashboard (ORG-06)',
+    reportContentBtn: 'Report content',
+    reportReasonPlaceholder: 'Reason for reporting (e.g., plagiarism, abuse)...',
+    moderationTitle: 'Public Content Moderation (PRJ-11 / ADM-08)',
+    hideContentBtn: 'Hide',
+    restoreContentBtn: 'Restore',
+    unsubscribeTitle: 'Notification Unsubscribe',
   },
 };

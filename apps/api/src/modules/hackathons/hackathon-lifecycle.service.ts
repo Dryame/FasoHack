@@ -219,4 +219,53 @@ export class HackathonLifecycleService {
       include: { translations: true },
     });
   }
+
+  async listOrganizerAnnouncements(userId: string, hackathonId: string) {
+    const perms = await this.authorizationService.getHackathonPermissions(userId, hackathonId);
+    if (!perms.has('hackathon.publish') && !perms.has('hackathon.monitor')) {
+      throw new ForbiddenException('Permissions insuffisantes pour consulter les annonces organisateur.');
+    }
+    return this.prisma.hackathonAnnouncement.findMany({
+      where: { hackathonId },
+      include: { translations: true },
+      orderBy: [{ isPinned: 'desc' }, { publishedAt: 'desc' }],
+    });
+  }
+
+  async setAnnouncementModeration(
+    userId: string,
+    hackathonId: string,
+    announcementId: string,
+    isHidden: boolean,
+    reason?: string,
+    ipAddress?: string,
+  ) {
+    const perms = await this.authorizationService.getHackathonPermissions(userId, hackathonId);
+    if (!perms.has('hackathon.publish') && !perms.has('hackathon.monitor')) {
+      throw new ForbiddenException('Permissions insuffisantes pour modérer cette annonce.');
+    }
+    const existing = await this.prisma.hackathonAnnouncement.findFirst({
+      where: { id: announcementId, hackathonId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Annonce introuvable sur ce hackathon.');
+    }
+
+    const updated = await this.prisma.hackathonAnnouncement.update({
+      where: { id: announcementId },
+      data: { isHidden },
+      include: { translations: true },
+    });
+
+    await this.auditService.record({
+      actorId: userId,
+      action: isHidden ? 'ANNOUNCEMENT_HIDDEN' : 'ANNOUNCEMENT_RESTORED',
+      targetType: 'HackathonAnnouncement',
+      targetId: announcementId,
+      reason: reason?.trim(),
+      ipAddress,
+    });
+
+    return updated;
+  }
 }

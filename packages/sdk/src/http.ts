@@ -80,6 +80,22 @@ export class HttpTransport {
     return response.text();
   }
 
+  async requestBlob(path: string, init: RequestInit = {}): Promise<Blob> {
+    const locale = this.config.getLocale ? this.config.getLocale() : 'fr';
+    const response = await fetch(`${this.config.baseUrl}${path}`, {
+      ...init,
+      headers: {
+        'Accept-Language': locale,
+        ...(init.headers ?? {}),
+      },
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      throw new FasoHackApiError(response.status, `Erreur HTTP ${response.status}`);
+    }
+    return response.blob();
+  }
+
   private async tryRefreshSession(): Promise<boolean> {
     if (!this.refreshPromise) {
       this.refreshPromise = fetch(`${this.config.baseUrl}/auth/refresh`, {

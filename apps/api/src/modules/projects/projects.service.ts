@@ -541,7 +541,100 @@ export class ProjectsService {
       if (!project) {
         throw new NotFoundException('Projet public introuvable ou résultats non encore publiés.');
       }
-      return project;
+      return {
+        ...project,
+        participation: {
+          ...project.participation,
+          members: project.participation.members.map((m) => {
+            const profile = m.user.profile;
+            const visible = profile?.isPubliclyVisible !== false;
+            return {
+              user: {
+                profile: visible
+                  ? profile
+                  : { firstName: 'Participant', lastName: 'Anonyme', isPubliclyVisible: false },
+              },
+            };
+          }),
+        },
+      };
+    });
+  }
+
+  // PRJ-11 / ADM-08 : Liste des projets d’un hackathon pour modération organisateur (RG53)
+  async listOrganizerHackathonProjects(actorId: string, actorRole: GlobalRole, hackathonId: string) {
+    this.authz.assertNotSuperAdminPrivateAccess(actorRole);
+    const perms = await this.authz.getHackathonPermissions(actorId, hackathonId);
+    if (!perms.has('hackathon.monitor') && !perms.has('hackathon.update')) {
+      throw new ForbiddenException('Permissions insuffisantes pour modérer les projets de ce hackathon.');
+    }
+
+    return this.prisma.runWithRlsContext({ userId: actorId, globalRole: actorRole }, async (tx) =>
+      tx.project.findMany({
+        where: { deletedAt: null, participation: { hackathonId } },
+        select: {
+          id: true,
+          title: true,
+          visibility: true,
+          isHidden: true,
+          createdAt: true,
+          participation: {
+            select: {
+              id: true,
+              submissionStatus: true,
+              team: { select: { id: true, name: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    );
+  }
+
+  // PRJ-11 / ADM-08 : Masquer / réafficher un projet public sur le portail
+  async setProjectModeration(
+    actorId: string,
+    actorRole: GlobalRole,
+    hackathonId: string,
+    projectId: string,
+    isHidden: boolean,
+    reason?: string,
+    ipAddress?: string,
+  ) {
+    this.authz.assertNotSuperAdminPrivateAccess(actorRole);
+    const perms = await this.authz.getHackathonPermissions(actorId, hackathonId);
+    if (!perms.has('hackathon.monitor') && !perms.has('hackathon.update')) {
+      throw new ForbiddenException('Permissions insuffisantes pour modérer ce projet.');
+    }
+
+    return this.prisma.runWithRlsContext({ userId: actorId, globalRole: actorRole }, async (tx) => {
+      const existing = await tx.project.findFirst({
+        where: { id: projectId, deletedAt: null, participation: { hackathonId } },
+        select: { id: true, isHidden: true },
+      });
+      if (!existing) {
+        throw new NotFoundException('Projet introuvable sur ce hackathon.');
+      }
+
+      const updated = await tx.project.update({
+        where: { id: projectId },
+        data: { isHidden },
+        select: { id: true, title: true, visibility: true, isHidden: true },
+      });
+
+      await this.audit.record(
+        {
+          actorId,
+          action: isHidden ? 'PROJECT_PUBLIC_HIDDEN' : 'PROJECT_PUBLIC_RESTORED',
+          targetType: 'Project',
+          targetId: projectId,
+          reason: reason?.trim(),
+          ipAddress,
+        },
+        tx,
+      );
+
+      return updated;
     });
   }
 

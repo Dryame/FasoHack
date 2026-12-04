@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { HackathonStatus, LanguageCode, LocationMode, ProfileType } from '@prisma/client';
 import { Public } from '../../common/decorators/auth.decorators';
+import { ContentModerationDto } from '../../common/dto/moderation.dto';
 import type { RequestWithUser } from '../../common/guards/jwt-auth.guard';
 import {
   AssignHackathonStaffDto,
@@ -180,6 +181,14 @@ export class HackathonsController {
     return this.lifecycleService.deleteDraft(req.user.sub, id, req.ip);
   }
 
+  @Get(':id/announcements')
+  listOrganizerAnnouncements(
+    @Req() req: RequestWithUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.lifecycleService.listOrganizerAnnouncements(req.user.sub, id);
+  }
+
   @Post(':id/announcements')
   publishAnnouncement(
     @Req() req: RequestWithUser,
@@ -187,5 +196,22 @@ export class HackathonsController {
     @Body() dto: CreateAnnouncementDto,
   ) {
     return this.lifecycleService.publishAnnouncement(req.user.sub, id, dto);
+  }
+
+  @Patch(':id/announcements/:announcementId/moderation')
+  moderateAnnouncement(
+    @Req() req: RequestWithUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('announcementId', ParseUUIDPipe) announcementId: string,
+    @Body() dto: ContentModerationDto,
+  ) {
+    return this.lifecycleService.setAnnouncementModeration(
+      req.user.sub,
+      id,
+      announcementId,
+      dto.isHidden,
+      dto.reason,
+      req.ip,
+    );
   }
 }

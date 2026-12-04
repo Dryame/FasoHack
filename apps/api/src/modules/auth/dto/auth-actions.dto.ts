@@ -1,4 +1,13 @@
-import { IsEmail, IsNotEmpty, IsString, Length, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class VerifyEmailDto {
   @IsString()
@@ -34,4 +43,43 @@ export class ResetPasswordDto {
   @MinLength(8, { message: 'Le mot de passe doit contenir au moins 8 caractères' })
   @MaxLength(128)
   newPassword!: string;
+}
+
+export class ChangePasswordDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Le mot de passe actuel est requis' })
+  @MaxLength(128)
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(8, { message: 'Le nouveau mot de passe doit contenir au moins 8 caractères' })
+  @MaxLength(128)
+  newPassword!: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'Le code 2FA doit contenir exactement 6 chiffres.' })
+  totpCode?: string;
+}
+
+export class ChangeEmailDto {
+  @IsEmail({}, { message: "La nouvelle adresse e-mail est invalide" })
+  @IsNotEmpty()
+  newEmail!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  currentPassword?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'Le code 2FA doit contenir exactement 6 chiffres.' })
+  totpCode?: string;
+}
+
+export class VerifyEmailChangeDto {
+  @IsString()
+  @IsNotEmpty()
+  token!: string;
 }

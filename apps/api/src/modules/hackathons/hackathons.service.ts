@@ -386,6 +386,7 @@ export class HackathonsService {
             targetType: 'Hackathon',
             targetId: hackathon.id,
             organizationId: hackathon.organizationId,
+            reason: dto.reason?.trim(),
             ipAddress,
           },
           tx,

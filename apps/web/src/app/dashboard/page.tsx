@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatOuagadougouDate } from '@fasohack/i18n';
-import { InboxNotificationItem, ParticipationItem } from '@fasohack/shared';
+import { InboxNotificationItem, ParticipationHistoryItem } from '@fasohack/shared';
 import { Bell, FolderGit2, Trophy, Users } from 'lucide-react';
 import { useApp } from '../../lib/context/app-context';
 import { sdk } from '../../lib/sdk';
@@ -11,7 +11,7 @@ import { Card, StatusBadge } from '../../components/ui/primitives';
 
 export default function DashboardPage() {
   const { locale, dict, user, authLoading } = useApp();
-  const [history, setHistory] = useState<ParticipationItem[]>([]);
+  const [history, setHistory] = useState<ParticipationHistoryItem[]>([]);
   const [inbox, setInbox] = useState<InboxNotificationItem[]>([]);
 
   useEffect(() => {
@@ -66,24 +66,29 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {history.map((p) => (
-                <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3.5 text-sm">
-                  <div>
-                    <p className="font-semibold text-slate-900">{p.team?.name ?? 'Participation'}</p>
-                    <div className="mt-1 flex flex-wrap gap-2">
-                      <StatusBadge label={dict.enums.participationStatus[p.status] ?? p.status} tone="info" />
-                      <StatusBadge label={dict.enums.submissionStatus[p.submissionStatus] ?? p.submissionStatus} tone="neutral" />
+              {history.map((item) => {
+                const p = item.participation;
+                return (
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3.5 text-sm">
+                    <div>
+                      <p className="font-semibold text-slate-900">
+                        {p.team.name} — {item.hackathon.translations[0]?.title ?? item.hackathon.slug}
+                      </p>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        <StatusBadge label={dict.enums.participationStatus[p.status] ?? p.status} tone="info" />
+                        <StatusBadge label={dict.enums.submissionStatus[p.submissionStatus] ?? p.submissionStatus} tone="neutral" />
+                      </div>
                     </div>
+                    <Link
+                      href={`/workspace/participations/${p.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                    >
+                      <FolderGit2 className="h-3.5 w-3.5" />
+                      {dict.workspace.projectWorkspace}
+                    </Link>
                   </div>
-                  <Link
-                    href={`/workspace/participations/${p.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
-                  >
-                    <FolderGit2 className="h-3.5 w-3.5" />
-                    {dict.workspace.projectWorkspace}
-                  </Link>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>

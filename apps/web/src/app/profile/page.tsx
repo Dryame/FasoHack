@@ -12,12 +12,13 @@ import {
   NotificationChannelType,
   NotificationPreferenceItem,
   OpportunityAlertConfig,
+  ParticipationHistoryItem,
   ProfileType,
   SessionInfo,
   sanitizePlainText,
 } from '@fasohack/shared';
 import { useApp } from '../../lib/context/app-context';
-import { getErrorMessage, sdk } from '../../lib/sdk';
+import { downloadBlobFile, getErrorMessage, sdk } from '../../lib/sdk';
 import { Card, FeedbackBanner } from '../../components/ui/primitives';
 
 export default function ProfilePage() {
@@ -29,6 +30,14 @@ export default function ProfilePage() {
   const [bio, setBio] = useState('');
   const [profileType, setProfileType] = useState<ProfileType>(ProfileType.STUDENT);
   const [preferredLanguage, setPreferredLanguage] = useState<LanguageCode>(LanguageCode.FR);
+  const [isPubliclyVisible, setIsPubliclyVisible] = useState(true);
+  const [history, setHistory] = useState<ParticipationHistoryItem[]>([]);
+  const [pwdCurrent, setPwdCurrent] = useState('');
+  const [pwdNew, setPwdNew] = useState('');
+  const [pwdTotp, setPwdTotp] = useState('');
+  const [emailNew, setEmailNew] = useState('');
+  const [emailStepUpPwd, setEmailStepUpPwd] = useState('');
+  const [emailStepUpTotp, setEmailStepUpTotp] = useState('');
   const [channels, setChannels] = useState<NotificationChannelItem[]>([]);
   const [preferences, setPreferences] = useState<NotificationPreferenceItem[]>([]);
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
@@ -66,6 +75,15 @@ export default function ProfilePage() {
     }).catch(() => null);
 
     void sdk.auth.listSessions().then(setSessions).catch(() => null);
+    void sdk.notifications.getMyHistory().then(setHistory).catch(() => null);
+    void sdk.notifications
+      .getMyProfile()
+      .then((res) => {
+        const nested = (res as unknown as { profile?: { isPubliclyVisible?: boolean }; isPubliclyVisible?: boolean });
+        const vis = nested.profile?.isPubliclyVisible ?? nested.isPubliclyVisible;
+        if (typeof vis === 'boolean') setIsPubliclyVisible(vis);
+      })
+      .catch(() => null);
   }, [user]);
 
   if (!user) return <p className="text-sm text-slate-500">{dict.common.loading}</p>;
@@ -101,6 +119,7 @@ export default function ProfilePage() {
         bio: sanitizePlainText(bio) || undefined,
         profileType,
         preferredLanguage,
+        isPubliclyVisible,
       });
       await refreshUser();
       setFeedback({ kind: 'success', text: dict.common.savedSuccess });
@@ -175,6 +194,14 @@ export default function ProfilePage() {
               <label htmlFor="prof-bio" className="block text-xs font-semibold mb-1">Bio / Compétences</label>
               <textarea id="prof-bio" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} className="w-full rounded-md border px-3 py-2" />
             </div>
+            <label className="flex items-center gap-2 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                checked={isPubliclyVisible}
+                onChange={(e) => setIsPubliclyVisible(e.target.checked)}
+              />
+              <span>{dict.extras.publicProfileVisible}</span>
+            </label>
             <button type="submit" className="rounded-md bg-emerald-700 px-4 py-2 font-semibold text-white">
               {dict.common.save}
             </button>
@@ -436,6 +463,124 @@ export default function ProfilePage() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </Card>
+
+        <Card title={dict.extras.participationHistoryTitle}>
+          {history.length === 0 ? (
+            <p className="text-sm text-slate-500">{dict.common.noData}</p>
+          ) : (
+            <ul className="space-y-2 text-xs">
+              {history.map((item) => {
+                const tr =
+                  item.hackathon.translations.find((t) => t.language.toLowerCase() === locale) ??
+                  item.hackathon.translations[0];
+                return (
+                  <li key={item.id} className="rounded border p-2.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <Link href={`/hackathons/${item.hackathon.slug}`} className="font-bold text-emerald-800 hover:underline">
+                        {tr?.title ?? item.hackathon.slug}
+                      </Link>
+                      <span className="text-slate-500">{dict.enums.participationStatus[item.participation.status] ?? item.participation.status}</span>
+                    </div>
+                    <p className="text-slate-600">
+                      {item.participation.team.name} • {dict.enums.submissionStatus[item.participation.submissionStatus] ?? item.participation.submissionStatus}
+                    </p>
+                    {item.participation.laureates.length > 0 && (
+                      <p className="font-semibold text-amber-800">
+                        {item.participation.laureates
+                          .map((l) => `#${l.rank ?? '*'} ${l.prize.translations[0]?.title ?? 'Prix'}`)
+                          .join(' • ')}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        <Card title={dict.extras.credentialsSecurityTitle}>
+          <div className="space-y-5 text-xs">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setFeedback(null);
+                try {
+                  const res = await sdk.auth.changePassword({
+                    currentPassword: pwdCurrent,
+                    newPassword: pwdNew,
+                    totpCode: pwdTotp.trim() || undefined,
+                  });
+                  setPwdCurrent('');
+                  setPwdNew('');
+                  setPwdTotp('');
+                  setFeedback({ kind: 'success', text: res.message });
+                } catch (err) {
+                  setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
+                }
+              }}
+              className="space-y-2"
+            >
+              <p className="font-bold text-slate-800">{dict.extras.changePasswordBtn}</p>
+              <input type="password" required value={pwdCurrent} onChange={(e) => setPwdCurrent(e.target.value)} placeholder="Mot de passe actuel" className="w-full rounded border px-2.5 py-1.5" />
+              <input type="password" required minLength={8} value={pwdNew} onChange={(e) => setPwdNew(e.target.value)} placeholder="Nouveau mot de passe (min. 8 car.)" className="w-full rounded border px-2.5 py-1.5" />
+              {user.twoFactorEnabled && (
+                <input type="text" maxLength={6} value={pwdTotp} onChange={(e) => setPwdTotp(e.target.value)} placeholder="Code 2FA (6 chiffres)" className="w-full rounded border px-2.5 py-1.5 font-mono" />
+              )}
+              <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 font-semibold text-white">
+                {dict.extras.changePasswordBtn}
+              </button>
+            </form>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setFeedback(null);
+                try {
+                  const res = await sdk.auth.changeEmail({
+                    newEmail: emailNew,
+                    currentPassword: emailStepUpPwd || undefined,
+                    totpCode: emailStepUpTotp.trim() || undefined,
+                  });
+                  setEmailNew('');
+                  setEmailStepUpPwd('');
+                  setEmailStepUpTotp('');
+                  setFeedback({ kind: 'success', text: res.message });
+                } catch (err) {
+                  setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
+                }
+              }}
+              className="space-y-2 border-t pt-3"
+            >
+              <p className="font-bold text-slate-800">{dict.extras.changeEmailBtn}</p>
+              <input type="email" required value={emailNew} onChange={(e) => setEmailNew(e.target.value)} placeholder="Nouvelle adresse e-mail" className="w-full rounded border px-2.5 py-1.5" />
+              <input type="password" value={emailStepUpPwd} onChange={(e) => setEmailStepUpPwd(e.target.value)} placeholder="Confirmation mot de passe actuel" className="w-full rounded border px-2.5 py-1.5" />
+              {user.twoFactorEnabled && (
+                <input type="text" maxLength={6} value={emailStepUpTotp} onChange={(e) => setEmailStepUpTotp(e.target.value)} placeholder="Ou code 2FA (6 chiffres)" className="w-full rounded border px-2.5 py-1.5 font-mono" />
+              )}
+              <button type="submit" className="rounded border border-slate-300 px-3 py-1.5 font-semibold hover:bg-slate-50">
+                {dict.extras.changeEmailBtn}
+              </button>
+            </form>
+
+            <div className="border-t pt-3">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const blob = await sdk.auth.exportMyData();
+                    downloadBlobFile(`fasohack-donnees-${user.id.slice(0, 8)}.json`, blob);
+                    setFeedback({ kind: 'success', text: dict.common.savedSuccess });
+                  } catch (err) {
+                    setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
+                  }
+                }}
+                className="rounded border border-emerald-700 px-3 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-50"
+              >
+                {dict.extras.exportMyDataBtn}
+              </button>
             </div>
           </div>
         </Card>

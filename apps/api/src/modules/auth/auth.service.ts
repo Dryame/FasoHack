@@ -14,6 +14,7 @@ import { CryptoService } from '../../shared/crypto/crypto.service';
 import { MailerService } from '../../shared/mail/mailer.service';
 import { AuditService } from '../audit/audit.service';
 import { LoginDto } from './dto/login.dto';
+import type { ChangePasswordDto } from './dto/auth-actions.dto';
 import { RegisterDto } from './dto/register.dto';
 import { SessionService, type SessionTokens } from './session.service';
 
@@ -273,6 +274,344 @@ export class AuthService {
     });
 
     return { message: 'Compte anonymisé avec succès.' };
+  }
+
+  // AUT-08 : Changement de mot de passe authentifié avec révocation des autres sessions
+  async changePassword(
+    userId: string,
+    currentSessionId: string,
+    dto: ChangePasswordDto,
+    ipAddress?: string,
+  ): Promise<{ message: string }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Compte introuvable.');
+    }
+    this.assertAccountEligible(user);
+
+    const validCurrent = await argon2.verify(user.passwordHash, dto.currentPassword);
+    if (!validCurrent) {
+      throw new UnauthorizedException('Mot de passe actuel incorrect.');
+    }
+
+    if (user.twoFactorEnabled) {
+      if (!user.twoFactorSecretEncrypted || !dto.totpCode) {
+        throw new UnauthorizedException('Code 2FA requis pour modifier votre mot de passe.');
+      }
+      const secret = this.cryptoService.decrypt(
+        user.twoFactorSecretEncrypted,
+        user.twoFactorKeyVersion,
+      );
+      if (!authenticator.verify({ token: dto.totpCode, secret })) {
+        throw new UnauthorizedException('Code 2FA invalide.');
+      }
+    }
+
+    if (dto.newPassword === dto.currentPassword) {
+      throw new BadRequestException('Le nouveau mot de passe doit être différent de l’actuel.');
+    }
+
+    const newPasswordHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash: newPasswordHash, failedLoginAttempts: 0, lockedUntil: null },
+      });
+      await tx.session.updateMany({
+        where: { userId, revokedAt: null, id: { not: currentSessionId } },
+        data: { revokedAt: new Date() },
+      });
+      await this.auditService.record(
+        {
+          actorId: userId,
+          action: 'AUTH_PASSWORD_CHANGED',
+          targetType: 'User',
+          targetId: userId,
+          ipAddress,
+        },
+        tx,
+      );
+    });
+
+    await this.mailerService.sendMail({
+      to: user.email,
+      subject: 'FasoHack — Mot de passe modifié',
+      text: 'Votre mot de passe FasoHack vient d’être modifié. Vos autres sessions ont été déconnectées.',
+    });
+
+    return { message: 'Mot de passe mis à jour. Vos autres sessions ont été déconnectées.' };
+  }
+
+  // AUT-08 : Demande de changement d’adresse e-mail (vérification nouveau mail + alerte ancien mail)
+  async requestEmailChange(
+    userId: string,
+    newEmailRaw: string,
+    ipAddress?: string,
+  ): Promise<{ message: string }> {
+    const normalizedNewEmail = newEmailRaw.toLowerCase().trim();
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Compte introuvable.');
+    }
+    this.assertAccountEligible(user);
+
+    const newEmailHash = this.cryptoService.blindIndex(normalizedNewEmail);
+    if (newEmailHash === user.emailHash) {
+      throw new BadRequestException('Cette adresse e-mail est déjà associée à votre compte.');
+    }
+
+    const existing = await this.prisma.user.findUnique({ where: { emailHash: newEmailHash } });
+    if (existing) {
+      throw new ConflictException('Un compte avec cette adresse e-mail existe déjà.');
+    }
+
+    const encrypted = this.cryptoService.encrypt(
+      JSON.stringify({
+        purpose: 'EMAIL_CHANGE',
+        userId: user.id,
+        oldEmailHash: user.emailHash,
+        newEmail: normalizedNewEmail,
+        exp: Date.now() + EMAIL_VERIFY_TTL_MS,
+      }),
+    );
+    const urlToken = Buffer.from(encrypted.ciphertext, 'utf8').toString('base64url');
+    const confirmLink = `${this.appPublicUrl}/verify-email?mode=email-change&token=${encodeURIComponent(urlToken)}`;
+
+    await this.auditService.record({
+      actorId: userId,
+      action: 'AUTH_EMAIL_CHANGE_REQUESTED',
+      targetType: 'User',
+      targetId: userId,
+      ipAddress,
+    });
+
+    await this.mailerService.sendMail({
+      to: normalizedNewEmail,
+      subject: 'FasoHack — Confirmez votre nouvelle adresse e-mail',
+      text: `Cliquez sur ce lien valable 24 heures pour confirmer votre nouvelle adresse e-mail : ${confirmLink}`,
+    });
+    await this.mailerService.sendMail({
+      to: user.email,
+      subject: 'FasoHack — Demande de changement d’adresse e-mail',
+      text: 'Une demande de changement d’adresse e-mail a été initiée sur votre compte FasoHack.',
+    });
+
+    return { message: 'Un lien de confirmation a été envoyé à votre nouvelle adresse e-mail.' };
+  }
+
+  // AUT-08 : Confirmation du changement d’e-mail par lien chiffré à usage unique
+  async verifyEmailChange(rawToken: string, ipAddress?: string): Promise<{ message: string }> {
+    let payload: {
+      purpose?: string;
+      userId?: string;
+      oldEmailHash?: string;
+      newEmail?: string;
+      exp?: number;
+    };
+    try {
+      const encryptedCiphertext = Buffer.from(rawToken, 'base64url').toString('utf8');
+      payload = JSON.parse(this.cryptoService.decrypt(encryptedCiphertext)) as typeof payload;
+    } catch {
+      throw new BadRequestException('Lien de changement d’e-mail invalide ou corrompu.');
+    }
+
+    if (
+      payload.purpose !== 'EMAIL_CHANGE' ||
+      !payload.userId ||
+      !payload.oldEmailHash ||
+      !payload.newEmail ||
+      !payload.exp ||
+      payload.exp <= Date.now()
+    ) {
+      throw new BadRequestException('Lien de changement d’e-mail invalide ou expiré.');
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id: payload.userId } });
+    if (!user || user.deletedAt !== null || user.status !== UserStatus.ACTIVE) {
+      throw new BadRequestException('Compte inactif ou introuvable.');
+    }
+    if (user.emailHash !== payload.oldEmailHash) {
+      throw new BadRequestException('Ce lien de changement d’e-mail a déjà été utilisé ou est obsolète.');
+    }
+
+    const newEmail = payload.newEmail.toLowerCase().trim();
+    const newEmailHash = this.cryptoService.blindIndex(newEmail);
+
+    await this.prisma.$transaction(async (tx) => {
+      const collision = await tx.user.findUnique({ where: { emailHash: newEmailHash } });
+      if (collision && collision.id !== user.id) {
+        throw new ConflictException('Cette adresse e-mail est déjà utilisée par un autre compte.');
+      }
+
+      await tx.user.update({
+        where: { id: user.id },
+        data: { email: newEmail, emailHash: newEmailHash },
+      });
+
+      const emailChannel = await tx.userChannel.findUnique({
+        where: { userId_channel: { userId: user.id, channel: 'EMAIL' } },
+      });
+      if (emailChannel) {
+        const encryptedDest = this.cryptoService.encrypt(newEmail);
+        await tx.userChannel.update({
+          where: { id: emailChannel.id },
+          data: {
+            identifierEncrypted: encryptedDest.ciphertext,
+            keyVersion: encryptedDest.keyVersion,
+            identifierHash: newEmailHash,
+            isVerified: true,
+          },
+        });
+      }
+
+      await tx.session.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+
+      await this.auditService.record(
+        {
+          actorId: user.id,
+          action: 'AUTH_EMAIL_CHANGED',
+          targetType: 'User',
+          targetId: user.id,
+          ipAddress,
+        },
+        tx,
+      );
+    });
+
+    return {
+      message: 'Adresse e-mail mise à jour avec succès. Veuillez vous reconnecter avec votre nouvelle adresse.',
+    };
+  }
+
+  // AUT-12 : Export portable des données personnelles (Loi N° 001-2021/AN - Burkina Faso)
+  async exportPersonalData(userId: string, ipAddress?: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        globalRole: true,
+        status: true,
+        preferredLanguage: true,
+        twoFactorEnabled: true,
+        termsAcceptedAt: true,
+        privacyAcceptedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        profile: true,
+        channels: true,
+        notificationPreferences: true,
+        opportunitySubscriptions: true,
+        organizationMemberships: {
+          include: {
+            organization: { select: { id: true, name: true, slug: true, type: true } },
+            contextualRole: { select: { code: true } },
+          },
+        },
+        teamMemberships: {
+          include: {
+            team: { select: { id: true, name: true } },
+            contextualRole: { select: { code: true } },
+          },
+        },
+        participationMemberships: {
+          include: {
+            participation: {
+              select: {
+                id: true,
+                status: true,
+                submissionStatus: true,
+                hackathon: { select: { id: true, slug: true, status: true } },
+              },
+            },
+          },
+        },
+        authoredSubmissions: {
+          select: {
+            id: true,
+            projectId: true,
+            version: true,
+            title: true,
+            submittedAt: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Compte introuvable.');
+    }
+
+    const auditLogs = await this.prisma.auditLog.findMany({
+      where: { actorId: userId },
+      select: {
+        id: true,
+        action: true,
+        targetType: true,
+        targetId: true,
+        reason: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 250,
+    });
+
+    const channels = user.channels.map((ch) => {
+      let destination: string | null = null;
+      try {
+        destination = this.cryptoService.decrypt(
+          ch.identifierEncrypted,
+          ch.keyVersion,
+        );
+      } catch {
+        destination = null;
+      }
+      return {
+        channel: ch.channel,
+        destination,
+        isVerified: ch.isVerified,
+        consentedAt: ch.consentedAt,
+        consentRevokedAt: ch.consentRevokedAt,
+      };
+    });
+
+    await this.auditService.record({
+      actorId: userId,
+      action: 'ACCOUNT_DATA_EXPORTED',
+      targetType: 'User',
+      targetId: userId,
+      ipAddress,
+    });
+
+    return {
+      exportedAt: new Date().toISOString(),
+      legalReference: 'Loi N° 001-2021/AN relative à la protection des données à caractère personnel (Burkina Faso)',
+      account: {
+        id: user.id,
+        email: user.email,
+        globalRole: user.globalRole,
+        status: user.status,
+        preferredLanguage: user.preferredLanguage,
+        twoFactorEnabled: user.twoFactorEnabled,
+        termsAcceptedAt: user.termsAcceptedAt,
+        privacyAcceptedAt: user.privacyAcceptedAt,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
+      profile: user.profile,
+      channels,
+      notificationPreferences: user.notificationPreferences,
+      opportunitySubscriptions: user.opportunitySubscriptions,
+      organizations: user.organizationMemberships,
+      teams: user.teamMemberships,
+      participations: user.participationMemberships,
+      authoredSubmissions: user.authoredSubmissions,
+      recentAuditActivity: auditLogs,
+    };
   }
 
   private assertNotLocked(user: User): void {

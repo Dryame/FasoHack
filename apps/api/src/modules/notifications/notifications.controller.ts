@@ -9,9 +9,11 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Req,
 } from '@nestjs/common';
 import { NotificationChannelType } from '@prisma/client';
+import { Public } from '../../common/decorators/auth.decorators';
 import type { RequestWithUser } from '../../common/guards/jwt-auth.guard';
 import {
   RegisterChannelDto,
@@ -82,5 +84,29 @@ export class NotificationsController {
   @Patch('notifications/:id/read')
   markAsRead(@Req() req: RequestWithUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.notificationsService.markAsRead(req.user.sub, id);
+  }
+
+  @Public()
+  @Get('notifications/unsubscribe')
+  unsubscribeViaGet(
+    @Query('uid', ParseUUIDPipe) uid: string,
+    @Query('eventType') eventType: string,
+    @Query('channel', new ParseEnumPipe(NotificationChannelType)) channel: NotificationChannelType,
+    @Query('sig') sig: string,
+    @Req() req: { ip?: string },
+  ) {
+    return this.notificationsService.unsubscribeOneClick(uid, eventType, channel, sig, req.ip);
+  }
+
+  @Public()
+  @Post('notifications/unsubscribe')
+  unsubscribeViaPost(
+    @Query('uid', ParseUUIDPipe) uid: string,
+    @Query('eventType') eventType: string,
+    @Query('channel', new ParseEnumPipe(NotificationChannelType)) channel: NotificationChannelType,
+    @Query('sig') sig: string,
+    @Req() req: { ip?: string },
+  ) {
+    return this.notificationsService.unsubscribeOneClick(uid, eventType, channel, sig, req.ip);
   }
 }

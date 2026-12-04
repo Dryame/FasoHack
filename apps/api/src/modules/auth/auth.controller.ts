@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -20,10 +21,13 @@ import type { RequestWithUser } from '../../common/guards/jwt-auth.guard';
 import type { EnvConfig } from '../../config/env.validation';
 import { AuthService } from './auth.service';
 import {
+  ChangeEmailDto,
+  ChangePasswordDto,
   ForgotPasswordDto,
   ResendVerificationDto,
   ResetPasswordDto,
   TwoFactorCodeDto,
+  VerifyEmailChangeDto,
   VerifyEmailDto,
 } from './dto/auth-actions.dto';
 import { LoginDto } from './dto/login.dto';
@@ -191,6 +195,33 @@ export class AuthController {
   @Get('me')
   getProfile(@Req() req: RequestWithUser) {
     return { user: req.user };
+  }
+
+  @Get('me/export')
+  @Header('Content-Type', 'application/json; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="fasohack-personal-data.json"')
+  exportMyData(@Req() req: RequestWithUser) {
+    return this.authService.exportPersonalData(req.user.sub, req.ip);
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  changePassword(@Req() req: RequestWithUser, @Body() dto: ChangePasswordDto) {
+    return this.authService.changePassword(req.user.sub, req.user.sid, dto, req.ip);
+  }
+
+  @Post('change-email')
+  @HttpCode(HttpStatus.OK)
+  async changeEmail(@Req() req: RequestWithUser, @Body() dto: ChangeEmailDto) {
+    await this.stepUpAuth.assertConfirmed(req.user.sub, dto);
+    return this.authService.requestEmailChange(req.user.sub, dto.newEmail, req.ip);
+  }
+
+  @Public()
+  @Post('verify-email-change')
+  @HttpCode(HttpStatus.OK)
+  verifyEmailChange(@Body() dto: VerifyEmailChangeDto, @Req() req: Request) {
+    return this.authService.verifyEmailChange(dto.token, req.ip);
   }
 
   @Post('upgrade-client-admin')

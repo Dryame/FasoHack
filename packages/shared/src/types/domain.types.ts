@@ -197,6 +197,7 @@ export interface UpdateHackathonStep3Payload {
   evaluationStartsAt: string;
   evaluationEndsAt: string;
   phases?: HackathonPhaseInput[];
+  reason?: string;
 }
 
 export interface UpdateHackathonStep4Payload {
@@ -604,4 +605,80 @@ export interface HackathonManageDetail extends HackathonPublicSummary {
   members: HackathonStaffMemberItem[];
   juryAssignments: Array<{ id: string; juryMemberId: string; participationId: string }>;
   myPermissions: string[];
+}
+
+export interface OrganizationDashboardStats {
+  organizationId: string;
+  totalHackathons: number;
+  byStatus: Record<string, number>;
+  totalParticipations: number;
+  acceptedParticipations: number;
+  waitlistedParticipations: number;
+  submittedProjects: number;
+  uniqueParticipantsCount: number;
+  hackathons: Array<{
+    id: string;
+    slug: string;
+    status: HackathonStatus;
+    title: string;
+    participationsCount: number;
+    acceptedCount: number;
+    waitlistedCount: number;
+    submittedCount: number;
+    staffCount: number;
+  }>;
+}
+
+export interface ParticipationHistoryItem {
+  id: string;
+  joinedAt: string;
+  leftAt: string | null;
+  hackathon: {
+    id: string;
+    slug: string;
+    status: HackathonStatus;
+    resultsPublished: boolean;
+    translations: HackathonTranslationInput[];
+  };
+  participation: {
+    id: string;
+    status: ParticipationStatus;
+    submissionStatus: SubmissionStatus;
+    team: { id: string; name: string };
+    laureates: Array<{
+      id: string;
+      rank: number | null;
+      isTiedRank: boolean;
+      prize: {
+        id: string;
+        translations: Array<{ language: LanguageCode; title: string; reward?: string | null }>;
+      };
+    }>;
+  };
+}
+
+export interface OrganizerProjectModerationItem {
+  id: string;
+  title: string;
+  visibility: ProjectVisibility;
+  isHidden: boolean;
+  createdAt: string;
+  participation: {
+    id: string;
+    submissionStatus: SubmissionStatus;
+    team: { id: string; name: string };
+  };
+}
+
+export interface OrganizerAnnouncementItem {
+  id: string;
+  target: AnnouncementTarget;
+  isPinned: boolean;
+  isHidden: boolean;
+  publishedAt: string;
+  translations: Array<{
+    language: LanguageCode;
+    title: string;
+    content: string;
+  }>;
 }

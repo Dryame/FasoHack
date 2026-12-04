@@ -191,6 +191,11 @@ export class UpdateStep3Dto {
   @ValidateNested({ each: true })
   @Type(() => HackathonPhaseInputDto)
   phases?: HackathonPhaseInputDto[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  reason?: string;
 }
 
 export class HackathonRulesTranslationDto {

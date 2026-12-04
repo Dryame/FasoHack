@@ -83,6 +83,11 @@ export class OrganizationsController {
     return this.organizationsService.removeMember(req.user.sub, id, memberId, req.ip);
   }
 
+  @Get(':id/dashboard')
+  getDashboard(@Req() req: RequestWithUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.organizationsService.getDashboardStats(req.user.sub, id);
+  }
+
   @Get(':id/audit')
   getAuditLogs(@Req() req: RequestWithUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.organizationsService.getAuditLogs(req.user.sub, req.user.role, id);

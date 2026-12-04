@@ -23,8 +23,12 @@ import type {
   NotificationChannelType,
   NotificationPreferenceItem,
   OpportunityAlertConfig,
+  OrganizationDashboardStats,
   OrganizationMemberItem,
   OrganizationSummary,
+  OrganizerAnnouncementItem,
+  OrganizerProjectModerationItem,
+  ParticipationHistoryItem,
   OrganizerLiveSummary,
   ParticipantLiveStatus,
   ParticipationItem,
@@ -107,6 +111,13 @@ export function createFasoHackClient(config: ClientConfig) {
         http.request<LoginOutcome>('/auth/upgrade-client-admin', { method: 'POST', body: JSON.stringify({ code }) }),
       lookupMemberByEmail: (email: string) =>
         http.request<UserLookupResult>('/auth/users/lookup', { method: 'POST', body: JSON.stringify({ email }) }),
+      changePassword: (body: { currentPassword: string; newPassword: string; totpCode?: string }) =>
+        http.request<ApiMessageResponse>('/auth/change-password', { method: 'POST', body: JSON.stringify(body) }),
+      changeEmail: (body: { newEmail: string } & StepUpConfirmation) =>
+        http.request<ApiMessageResponse>('/auth/change-email', { method: 'POST', body: JSON.stringify(body) }),
+      verifyEmailChange: (token: string) =>
+        http.request<ApiMessageResponse>('/auth/verify-email-change', { method: 'POST', body: JSON.stringify({ token }) }),
+      exportMyData: () => http.requestBlob('/auth/me/export'),
       anonymize: (confirmation: StepUpConfirmation) =>
         http.request<ApiMessageResponse>('/auth/anonymize', { method: 'POST', body: JSON.stringify(confirmation) }),
     },
@@ -129,6 +140,8 @@ export function createFasoHackClient(config: ClientConfig) {
         }),
       removeMember: (id: string, memberId: string) =>
         http.request<ApiMessageResponse>(`/organizations/${id}/members/${memberId}`, { method: 'DELETE' }),
+      getDashboard: (id: string) =>
+        http.request<OrganizationDashboardStats>(`/organizations/${id}/dashboard`),
       getAuditLogs: (id: string) => http.request<AuditLogItem[]>(`/organizations/${id}/audit`),
     },
 
@@ -317,6 +330,13 @@ export function createFasoHackClient(config: ClientConfig) {
         http.request<ProjectItem[]>(`/public/hackathons/${hackathonId}/projects`),
       getPublicProject: (projectId: string) =>
         http.request<ProjectItem>(`/public/projects/${projectId}`),
+      listOrganizerProjects: (hackathonId: string) =>
+        http.request<OrganizerProjectModerationItem[]>(`/hackathons/${hackathonId}/projects`),
+      moderateProject: (hackathonId: string, projectId: string, isHidden: boolean, reason?: string) =>
+        http.request<unknown>(`/hackathons/${hackathonId}/projects/${projectId}/moderation`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isHidden, reason }),
+        }),
     },
 
     evaluation: {
@@ -369,7 +389,13 @@ export function createFasoHackClient(config: ClientConfig) {
         }),
       getMyTeamScores: (hackathonId: string, participationId: string) =>
         http.request<unknown>(`/hackathons/${hackathonId}/participations/${participationId}/scores`),
+      remindJury: (hackathonId: string) =>
+        http.request<{ remindedCount: number; totalJuries: number }>(
+          `/hackathons/${hackathonId}/evaluation/remind-jury`,
+          { method: 'POST' },
+        ),
       exportResultsCsv: (hackathonId: string) => http.requestText(`/hackathons/${hackathonId}/results/export`),
+      exportResultsPdf: (hackathonId: string) => http.requestBlob(`/hackathons/${hackathonId}/results/export.pdf`),
       getPublicResults: (hackathonId: string) =>
         http.request<PublicResultsPayload>(`/public/hackathons/${hackathonId}/results`),
     },
@@ -379,6 +405,8 @@ export function createFasoHackClient(config: ClientConfig) {
         http.request<OrganizerLiveSummary>(`/hackathons/${hackathonId}/live-summary`),
       getParticipantLiveStatus: (hackathonId: string) =>
         http.request<ParticipantLiveStatus>(`/hackathons/${hackathonId}/participant-live`),
+      listOrganizerAnnouncements: (hackathonId: string) =>
+        http.request<OrganizerAnnouncementItem[]>(`/hackathons/${hackathonId}/announcements`),
       publishAnnouncement: (
         hackathonId: string,
         body: {
@@ -390,6 +418,11 @@ export function createFasoHackClient(config: ClientConfig) {
         http.request<unknown>(`/hackathons/${hackathonId}/announcements`, {
           method: 'POST',
           body: JSON.stringify(body),
+        }),
+      moderateAnnouncement: (hackathonId: string, announcementId: string, isHidden: boolean, reason?: string) =>
+        http.request<unknown>(`/hackathons/${hackathonId}/announcements/${announcementId}/moderation`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isHidden, reason }),
         }),
     },
 
@@ -425,7 +458,7 @@ export function createFasoHackClient(config: ClientConfig) {
         preferredLanguage?: LanguageCode;
         isPubliclyVisible?: boolean;
       }) => http.request<AuthUserProfile>('/profile/me', { method: 'PATCH', body: JSON.stringify(body) }),
-      getMyHistory: () => http.request<ParticipationItem[]>('/profile/me/history'),
+      getMyHistory: () => http.request<ParticipationHistoryItem[]>('/profile/me/history'),
       listChannelsAndPreferences: () =>
         http.request<{
           channels: NotificationChannelItem[];
@@ -457,6 +490,11 @@ export function createFasoHackClient(config: ClientConfig) {
       listInbox: () => http.request<InboxNotificationItem[]>('/notifications/inbox'),
       markAsRead: (id: string) =>
         http.request<InboxNotificationItem>(`/notifications/${id}/read`, { method: 'PATCH' }),
+      unsubscribeOneClick: (uid: string, eventType: string, channel: NotificationChannelType, sig: string) =>
+        http.request<{ unsubscribed: boolean; message: string }>(
+          `/notifications/unsubscribe${buildQuery({ uid, eventType, channel, sig })}`,
+          { method: 'POST' },
+        ),
     },
 
     admin: {

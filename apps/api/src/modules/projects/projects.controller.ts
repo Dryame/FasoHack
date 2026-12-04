@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { GlobalRole } from '@prisma/client';
 import { Public, RequireGlobalRoles } from '../../common/decorators/auth.decorators';
+import { ContentModerationDto } from '../../common/dto/moderation.dto';
 import type { RequestWithUser } from '../../common/guards/jwt-auth.guard';
 import {
   CreateSubmissionDto,
@@ -121,6 +122,36 @@ export class ProjectsController {
   @Get('public/projects/:projectId')
   getPublicProject(@Param('projectId', ParseUUIDPipe) projectId: string) {
     return this.projectsService.getPublicProject(projectId);
+  }
+
+  @Get('hackathons/:hackathonId/projects')
+  listOrganizerProjects(
+    @Req() req: RequestWithUser,
+    @Param('hackathonId', ParseUUIDPipe) hackathonId: string,
+  ) {
+    return this.projectsService.listOrganizerHackathonProjects(
+      req.user.sub,
+      req.user.role,
+      hackathonId,
+    );
+  }
+
+  @Patch('hackathons/:hackathonId/projects/:projectId/moderation')
+  moderateProject(
+    @Req() req: RequestWithUser,
+    @Param('hackathonId', ParseUUIDPipe) hackathonId: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Body() dto: ContentModerationDto,
+  ) {
+    return this.projectsService.setProjectModeration(
+      req.user.sub,
+      req.user.role,
+      hackathonId,
+      projectId,
+      dto.isHidden,
+      dto.reason,
+      req.ip,
+    );
   }
 
   @RequireGlobalRoles(GlobalRole.SUPER_ADMIN)

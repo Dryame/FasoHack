@@ -10,17 +10,21 @@ import { Card, FeedbackBanner } from '../../../components/ui/primitives';
 function VerifyEmailInner() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token') || '';
+  const mode = searchParams.get('mode') || 'register';
   const { dict } = useApp();
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [resendEmail, setResendEmail] = useState('');
 
   useEffect(() => {
     if (!token) return;
-    void sdk.auth
-      .verifyEmail(token)
+    const req =
+      mode === 'email-change'
+        ? sdk.auth.verifyEmailChange(token)
+        : sdk.auth.verifyEmail(token);
+    void req
       .then((res) => setStatus({ kind: 'success', text: res.message }))
       .catch((err) => setStatus({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) }));
-  }, [token, dict.common.errorGeneric]);
+  }, [token, mode, dict.common.errorGeneric]);
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,13 +46,15 @@ function VerifyEmailInner() {
               {dict.nav.login}
             </Link>
           )}
-          <form onSubmit={handleResend} className="space-y-2 border-t pt-4">
-            <label className="block text-xs font-semibold text-slate-600">Renvoyer un lien de vérification</label>
-            <input type="email" required value={resendEmail} onChange={(e) => setResendEmail(e.target.value)} placeholder={dict.auth.email} className="w-full rounded-md border border-slate-300 px-3 py-2" />
-            <button type="submit" className="w-full rounded-md border border-slate-300 py-1.5 font-semibold hover:bg-slate-100">
-              Renvoyer
-            </button>
-          </form>
+          {mode !== 'email-change' && (
+            <form onSubmit={handleResend} className="space-y-2 border-t pt-4">
+              <label className="block text-xs font-semibold text-slate-600">Renvoyer un lien de vérification</label>
+              <input type="email" required value={resendEmail} onChange={(e) => setResendEmail(e.target.value)} placeholder={dict.auth.email} className="w-full rounded-md border border-slate-300 px-3 py-2" />
+              <button type="submit" className="w-full rounded-md border border-slate-300 py-1.5 font-semibold hover:bg-slate-100">
+                Renvoyer
+              </button>
+            </form>
+          )}
         </div>
       </Card>
     </div>

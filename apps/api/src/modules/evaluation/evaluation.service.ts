@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   GlobalRole,
@@ -18,6 +19,7 @@ import {
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthorizationService } from '../authorization/authorization.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   AssignJuryDto,
   AssignSpecialLaureateDto,
@@ -47,6 +49,7 @@ export class EvaluationService {
     private readonly prisma: PrismaService,
     private readonly authz: AuthorizationService,
     private readonly audit: AuditService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   // EVA-01 / EVA-02 : Critères, pondération = 100 %, quorum, mode affectation (RG40)
@@ -799,6 +802,188 @@ export class EvaluationService {
     });
 
     return [header, ...lines].join('\n');
+  }
+
+  // EVA-07 : Relance des jurés n’ayant pas finalisé toutes leurs évaluations
+  async remindOverdueJuries(
+    actorId: string,
+    actorRole: GlobalRole,
+    hackathonId: string,
+    ipAddress?: string,
+  ) {
+    const hackathon = await this.assertOrganizerAnyPermission(actorId, hackathonId, [
+      'hackathon.monitor',
+      'hackathon.criteria.manage',
+    ]);
+
+    const overdueUserIds = await this.prisma.runWithRlsContext(
+      { userId: actorId, globalRole: actorRole },
+      async (tx) => {
+        const [criteriaCount, juries, participations, assignments] = await Promise.all([
+          tx.evaluationCriterion.count({ where: { hackathonId } }),
+          tx.hackathonMember.findMany({
+            where: { hackathonId, role: HackathonMemberRole.JURY },
+            select: { id: true, userId: true },
+          }),
+          tx.participation.findMany({
+            where: {
+              hackathonId,
+              status: { in: [...ACTIVE_PARTICIPATION_STATUSES] },
+              submissionStatus: { in: [SubmissionStatus.SUBMITTED, SubmissionStatus.LOCKED] },
+            },
+            include: {
+              members: { where: { leftAt: null }, select: { userId: true } },
+              project: {
+                select: {
+                  submissions: {
+                    orderBy: { version: 'desc' },
+                    take: 1,
+                    include: { evaluations: { where: { isFinalized: true } } },
+                  },
+                },
+              },
+            },
+          }),
+          tx.juryAssignment.findMany({
+            where: { hackathonId },
+            select: { juryMemberId: true, participationId: true },
+          }),
+        ]);
+
+        if (criteriaCount === 0 || participations.length === 0) {
+          return { overdue: [], totalJuries: juries.length };
+        }
+
+        const overdueSet = new Set<string>();
+        for (const jury of juries) {
+          const targetParticipations =
+            hackathon.juryAssignmentMode === JuryAssignmentMode.MANUAL
+              ? participations.filter((p) =>
+                  assignments.some(
+                    (a) => a.juryMemberId === jury.id && a.participationId === p.id,
+                  ),
+                )
+              : participations.filter(
+                  (p) => !p.members.some((m) => m.userId === jury.userId),
+                );
+
+          const hasPending = targetParticipations.some((p) => {
+            const latest = p.project?.submissions[0];
+            if (!latest) return false;
+            const finalizedCriteria = new Set(
+              latest.evaluations
+                .filter((e) => e.juryMemberId === jury.id)
+                .map((e) => e.criterionId),
+            );
+            return finalizedCriteria.size < criteriaCount;
+          });
+
+          if (hasPending) {
+            overdueSet.add(jury.userId);
+          }
+        }
+
+        return { overdue: Array.from(overdueSet), totalJuries: juries.length };
+      },
+    );
+
+    for (const userId of overdueUserIds.overdue) {
+      await this.notifications?.enqueueNotification(
+        userId,
+        'MILESTONE_REMINDER',
+        undefined,
+        `Des évaluations de projets restent en attente sur le hackathon (${hackathon.slug}).`,
+      );
+    }
+
+    await this.audit.record({
+      actorId,
+      action: 'EVALUATION_JURY_REMINDER_SENT',
+      targetType: 'Hackathon',
+      targetId: hackathonId,
+      metadata: {
+        remindedCount: overdueUserIds.overdue.length,
+        totalJuries: overdueUserIds.totalJuries,
+      },
+      ipAddress,
+    });
+
+    return {
+      remindedCount: overdueUserIds.overdue.length,
+      totalJuries: overdueUserIds.totalJuries,
+    };
+  }
+
+  // EVA-16 : Export PDF officiel des résultats pour l’organisateur
+  async exportResultsPdf(
+    actorId: string,
+    actorRole: GlobalRole,
+    hackathonId: string,
+  ): Promise<Buffer> {
+    const hackathon = await this.assertOrganizerAnyPermission(actorId, hackathonId, [
+      'results.publish',
+      'hackathon.monitor',
+    ]);
+
+    const [details, ranking, laureates] = await Promise.all([
+      this.prisma.hackathon.findUnique({
+        where: { id: hackathonId },
+        include: {
+          translations: true,
+          organization: { select: { name: true } },
+        },
+      }),
+      this.prisma.runWithRlsContext(
+        { userId: actorId, globalRole: actorRole },
+        async (tx) => this.computeHackathonRanking(tx, hackathon.id, hackathon.juryQuorum),
+      ),
+      this.prisma.laureate.findMany({
+        where: { hackathonId, deletedAt: null },
+        include: { prize: { include: { translations: true } } },
+      }),
+    ]);
+
+    const title = details?.translations[0]?.title ?? hackathon.slug;
+    const orgName = details?.organization.name ?? 'FasoHack';
+
+    const PDFDocument = require('pdfkit') as typeof import('pdfkit');
+    return new Promise<Buffer>((resolve, reject) => {
+      const doc = new PDFDocument({ size: 'A4', margin: 48 });
+      const chunks: Buffer[] = [];
+      doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', reject);
+
+      doc.fontSize(18).text('FasoHack — Procès-verbal officiel des résultats', { align: 'left' });
+      doc.moveDown(0.4);
+      doc.fontSize(12).text(`Hackathon : ${title}`);
+      doc.fontSize(10).text(`Organisation : ${orgName}`);
+      doc.text(`Quorum jury requis : ${hackathon.juryQuorum} | Date d’export : ${new Date().toISOString().slice(0, 10)}`);
+      doc.moveDown(1);
+
+      if (ranking.length === 0) {
+        doc.fontSize(11).text('Aucune équipe classée disponible pour le moment.');
+      } else {
+        ranking.forEach((entry) => {
+          const prizes = laureates
+            .filter((l) => l.participationId === entry.participationId)
+            .map((l) => l.prize.translations[0]?.title ?? l.prizeId)
+            .join(', ');
+          const tiedLabel = entry.isTiedRank ? ' [Ex-aequo]' : '';
+          const prizeLabel = prizes ? ` — Prix : ${prizes}` : '';
+          doc
+            .fontSize(11)
+            .text(
+              `#${entry.rank}${tiedLabel}  ${entry.teamName}  —  Score : ${entry.finalScore.toFixed(3)} (${entry.juryCount} jurés)${prizeLabel}`,
+            );
+          doc.moveDown(0.35);
+        });
+      }
+
+      doc.moveDown(1.5);
+      doc.fontSize(8).text('Document généré par FasoHack — Conforme aux règles de délibération RG44/RG45.');
+      doc.end();
+    });
   }
 
   private async computeHackathonRanking(
