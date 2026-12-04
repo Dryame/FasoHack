@@ -95,19 +95,16 @@ export default function TeamsPage() {
     }
   };
 
-  if (!user) return <p className="text-sm text-slate-500">{dict.common.loading}</p>;
+  if (!user) return <p className="p-8 text-sm text-slate-500">{dict.common.loading}</p>;
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-emerald-950/10 bg-white shadow-[0_14px_40px_rgba(4,93,47,0.07)] grid lg:grid-cols-[260px_1fr]">
-      {/* Colonne latérale vert profond fidèle à equipe.png */}
-      <aside className="relative flex flex-col justify-between bg-gradient-to-b from-[#024B27] via-[#045D2F] to-[#02351B] p-7 text-white overflow-hidden">
-        <div className="fh-dot-grid absolute inset-0 opacity-35 pointer-events-none" />
-        <div className="relative z-10 space-y-6">
+    <div className="flex-1 w-full grid lg:grid-cols-[290px_1fr] xl:grid-cols-[310px_1fr]">
+      <aside className="bg-gradient-to-b from-[#024B27] via-[#045D2F] to-[#02351B] px-7 py-8 lg:py-10 text-white flex flex-col justify-between">
+        <div className="space-y-6">
           <div className="inline-flex rounded-xl bg-white px-3 py-1.5 shadow-sm">
-            <img src="/images/logo.png" alt="FasoHack" className="h-7 w-auto object-contain" />
+            <img src="/images/logo.png" alt="FasoHack" className="h-8 w-auto object-contain" />
           </div>
-
-          <div className="space-y-3 pt-4">
+          <div className="space-y-3">
             <h2 className="text-2xl font-extrabold leading-snug">
               Ensemble, construisons la souveraineté numérique{' '}
               <span className="text-[#F5B700]">au Burkina Faso.</span>
@@ -119,35 +116,26 @@ export default function TeamsPage() {
           </div>
         </div>
 
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 260 90"
-          className="pointer-events-none relative z-10 mt-10 w-full h-16"
-          preserveAspectRatio="none"
-        >
-          <path d="M0 90 C 90 90, 170 20, 260 15 L260 90 Z" fill="#F5B700" opacity="0.9" />
-          <path d="M80 90 C 145 90, 200 45, 260 40 L260 90 Z" fill="#0B7A40" opacity="0.6" />
-        </svg>
+        <p className="mt-8 pt-6 border-t border-white/10 text-xs text-emerald-100/75">
+          {dict.workspace.rg65Notice}
+        </p>
       </aside>
 
-      {/* Contenu principal Mes équipes */}
-      <div className="bg-[#F7FBF9] p-6 sm:p-8 space-y-6 fh-dot-grid-light">
+      <div className="bg-[#F4FAF6] px-4 py-6 sm:px-8 lg:px-10 lg:py-8 space-y-6">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#DDF2E5] border border-[#BDE4CC] text-[#045D2F] shadow-sm">
-            <Users className="h-7 w-7" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#DDF2E5] text-[#045D2F]">
+            <Users className="h-6 w-6" />
           </div>
           <div>
             <h1 className="text-2xl font-extrabold text-[#0B1B2B]">{dict.workspace.teamsTitle}</h1>
             <p className="text-sm text-slate-600">
-              Gérez vos équipes et participez ensemble aux hackathons.{' '}
-              <span className="text-xs text-slate-500">({dict.workspace.rg65Notice})</span>
+              Gérez vos équipes et participez ensemble aux hackathons.
             </p>
           </div>
         </div>
 
         {feedback && <FeedbackBanner kind={feedback.kind} message={feedback.text} />}
 
-        {/* Barre Créer / Rechercher / Filtrer */}
         <div className="rounded-2xl border border-emerald-950/10 bg-white p-4 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -155,7 +143,7 @@ export default function TeamsPage() {
                 type="button"
                 onClick={() => setShowCreateForm((v) => !v)}
                 aria-label={dict.workspace.createTeam}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#045D2F] text-white hover:bg-[#034724] transition shadow-sm"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#045D2F] text-white hover:bg-[#034724] transition"
               >
                 <Plus className="h-5 w-5" />
               </button>
@@ -226,26 +214,26 @@ export default function TeamsPage() {
           )}
         </div>
 
-        {/* Grille 2 colonnes fidèle à equipe.png */}
         {filteredTeams.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
             {dict.common.noData}
           </div>
         ) : (
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {filteredTeams.map((t, idx) => {
               const memberCount = t.members?.length ?? 1;
               const isExpanded = expandedTeamId === t.id;
-              const initials = t.name
-                .split(/s+/)
-                .slice(0, 2)
-                .map((w) => w[0]?.toUpperCase() ?? '')
-                .join('') || 'FH';
+              const initials =
+                t.name
+                  .split(/s+/)
+                  .slice(0, 2)
+                  .map((w) => w[0]?.toUpperCase() ?? '')
+                  .join('') || 'FH';
 
               return (
                 <article
                   key={t.id}
-                  className="rounded-2xl border border-emerald-950/10 bg-white p-5 shadow-[0_6px_22px_rgba(4,93,47,0.05)] space-y-4"
+                  className="rounded-2xl border border-emerald-950/10 bg-white p-5 shadow-sm space-y-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <StatusBadge
@@ -259,10 +247,10 @@ export default function TeamsPage() {
 
                   <div className="flex items-center gap-4">
                     <div
-                      className={`h-16 w-16 shrink-0 rounded-full flex items-center justify-center text-lg font-extrabold ${
+                      className={`h-14 w-14 shrink-0 rounded-full flex items-center justify-center text-base font-extrabold ${
                         idx % 2 === 0
-                          ? 'bg-gradient-to-br from-[#DDF2E5] to-[#BCE4CD] text-[#045D2F]'
-                          : 'bg-gradient-to-br from-[#D9ECFF] to-[#B7DAFF] text-[#0E56A8]'
+                          ? 'bg-[#DDF2E5] text-[#045D2F]'
+                          : 'bg-[#D9ECFF] text-[#0E56A8]'
                       }`}
                     >
                       {initials}
@@ -380,9 +368,7 @@ export default function TeamsPage() {
                               const isTotp = /^\d{6}$/.test(deleteSecret.trim());
                               await sdk.teams.remove(
                                 t.id,
-                                isTotp
-                                  ? { totpCode: deleteSecret.trim() }
-                                  : { currentPassword: deleteSecret },
+                                isTotp ? { totpCode: deleteSecret.trim() } : { currentPassword: deleteSecret },
                               );
                               setDeleteTargetId(null);
                               await loadTeams();

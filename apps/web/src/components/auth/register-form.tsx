@@ -53,44 +53,36 @@ export function RegisterForm() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl py-2 sm:py-6">
-      <div className="overflow-hidden rounded-3xl border border-emerald-950/10 bg-white shadow-[0_18px_50px_rgba(4,93,47,0.10)] grid lg:grid-cols-[0.95fr_1.05fr]">
-        <aside className="relative flex flex-col justify-between bg-gradient-to-br from-[#024B27] via-[#045D2F] to-[#02331A] p-8 sm:p-10 text-white overflow-hidden">
-          <div className="fh-dot-grid absolute inset-0 opacity-35 pointer-events-none" />
-          <div className="relative z-10 space-y-6">
-            <div className="inline-flex rounded-xl bg-white px-3.5 py-2 shadow-sm">
-              <img src="/images/logo.png" alt="FasoHack" className="h-8 w-auto object-contain" />
-            </div>
-            <div className="space-y-3">
-              <h1 className="text-3xl font-black leading-tight">
-                Rejoignez la communauté{' '}
-                <span className="text-[#F5B700]">FasoHack</span>
-              </h1>
-              <div className="h-1 w-14 rounded-full bg-[#F5B700]" />
-              <p className="text-sm text-emerald-100/90">
-                Créez votre compte participant ou organisateur pour lancer et remporter des défis numériques.
-              </p>
-            </div>
-            <div className="space-y-3 pt-2 text-xs text-emerald-50">
-              <p className="flex items-center gap-2"><Rocket className="h-4 w-4 text-[#F5B700]" /> Participez aux hackathons officiels du Burkina Faso</p>
-              <p className="flex items-center gap-2"><Users className="h-4 w-4 text-[#F5B700]" /> Constituez votre équipe et soumettez vos projets</p>
-              <p className="flex items-center gap-2"><Trophy className="h-4 w-4 text-[#F5B700]" /> Suivez l&apos;évaluation et vos distinctions en direct</p>
-              <p className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#F5B700]" /> Protection des données conforme à la Loi 001-2021/AN</p>
-            </div>
+    <div className="flex-1 w-full grid lg:grid-cols-2">
+      <aside className="flex flex-col justify-between bg-gradient-to-br from-[#024B27] via-[#045D2F] to-[#02331A] px-8 py-12 sm:px-12 lg:px-16 text-white">
+        <div className="space-y-6 max-w-xl">
+          <div className="inline-flex rounded-xl bg-white px-3.5 py-2 shadow-sm">
+            <img src="/images/logo.png" alt="FasoHack" className="h-9 w-auto object-contain" />
           </div>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 400 70"
-            className="pointer-events-none absolute bottom-0 left-0 w-full h-12"
-            preserveAspectRatio="none"
-          >
-            <path d="M0 10 Q 150 75 400 55 L400 70 L0 70 Z" fill="#F5B700" />
-            <path d="M0 24 Q 165 80 400 62 L400 70 L0 70 Z" fill="#FFFFFF" />
-          </svg>
-        </aside>
+          <div className="space-y-3">
+            <h1 className="text-3xl sm:text-4xl font-black leading-tight">
+              Rejoignez la communauté <span className="text-[#F5B700]">FasoHack</span>
+            </h1>
+            <div className="h-1 w-14 rounded-full bg-[#F5B700]" />
+            <p className="text-sm text-emerald-100/90">
+              Créez votre compte participant ou organisateur pour lancer et remporter des défis numériques.
+            </p>
+          </div>
+          <div className="space-y-3 pt-3 text-sm text-emerald-50">
+            <p className="flex items-center gap-2.5"><Rocket className="h-4 w-4 text-[#F5B700]" /> Participez aux hackathons officiels du Burkina Faso</p>
+            <p className="flex items-center gap-2.5"><Users className="h-4 w-4 text-[#F5B700]" /> Constituez votre équipe et soumettez vos projets</p>
+            <p className="flex items-center gap-2.5"><Trophy className="h-4 w-4 text-[#F5B700]" /> Suivez l&apos;évaluation et vos distinctions en direct</p>
+            <p className="flex items-center gap-2.5"><ShieldCheck className="h-4 w-4 text-[#F5B700]" /> Protection des données conforme à la Loi 001-2021/AN</p>
+          </div>
+        </div>
+        <p className="mt-10 border-l-2 border-[#F5B700] pl-3 text-xs italic text-emerald-100">
+          Innover aujourd&apos;hui, bâtir demain.
+        </p>
+      </aside>
 
-        <div className="p-7 sm:p-9 bg-white">
-          <div className="text-center space-y-1.5 mb-5">
+      <div className="flex items-center justify-center bg-white px-6 py-10 sm:px-12">
+        <div className="w-full max-w-lg space-y-5">
+          <div className="text-center space-y-1.5">
             <h2 className="text-2xl font-extrabold text-[#0B1B2B]">{dict.auth.registerTitle}</h2>
             <p className="text-xs text-slate-600">
               Renseignez vos informations pour activer votre espace FasoHack.
@@ -111,7 +103,7 @@ export function RegisterForm() {
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder={dict.auth.firstName}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-3 py-2 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 py-2.5 focus:bg-white"
                 />
               </div>
               <div className="relative">
@@ -123,7 +115,7 @@ export function RegisterForm() {
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder={dict.auth.lastName}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-3 py-2 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 py-2.5 focus:bg-white"
                 />
               </div>
             </div>
@@ -137,7 +129,7 @@ export function RegisterForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={dict.auth.email}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-3 py-2 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 py-2.5 focus:bg-white"
               />
             </div>
 
@@ -151,7 +143,7 @@ export function RegisterForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={`${dict.auth.password} (min. 12 caractères, RG06)`}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-10 py-2 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-10 py-2.5 focus:bg-white"
               />
               <button
                 type="button"
@@ -203,7 +195,7 @@ export function RegisterForm() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-full bg-[#045D2F] py-2.5 text-sm font-bold text-white shadow hover:bg-[#034724] disabled:opacity-50 transition"
+              className="w-full rounded-full bg-[#045D2F] py-3 text-sm font-bold text-white hover:bg-[#034724] disabled:opacity-50 transition"
             >
               {submitting ? dict.common.loading : dict.nav.register}
             </button>

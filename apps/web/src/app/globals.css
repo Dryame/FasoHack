@@ -12,31 +12,19 @@
 
 body {
   background-color: var(--fh-canvas);
-  background-image: radial-gradient(circle at 90% 10%, rgba(4, 93, 47, 0.06), transparent 45%),
-    radial-gradient(circle at 10% 90%, rgba(245, 183, 0, 0.07), transparent 40%);
   color: var(--fh-ink);
 }
 
 .hero-image-fade {
-  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.75) 18%, black 38%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.75) 18%, black 38%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.8) 18%, black 38%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.8) 18%, black 38%);
 }
 
 @media (max-width: 1023px) {
   .hero-image-fade {
-    mask-image: linear-gradient(to bottom, transparent 0%, black 20%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 20%);
+    mask-image: none;
+    -webkit-mask-image: none;
   }
-}
-
-.fh-dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px);
-  background-size: 16px 16px;
-}
-
-.fh-dot-grid-light {
-  background-image: radial-gradient(rgba(4, 93, 47, 0.14) 1.5px, transparent 1.5px);
-  background-size: 18px 18px;
 }
 
 @layer base {

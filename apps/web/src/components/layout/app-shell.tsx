@@ -19,6 +19,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
 
+  const isFullBleed =
+    pathname === '/' ||
+    pathname === '/hackathons' ||
+    pathname === '/teams' ||
+    pathname === '/login' ||
+    pathname === '/register';
+
   useEffect(() => {
     if (typeof window === 'undefined' || !pathname) return;
     const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
@@ -49,9 +56,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const navLinkClass = (href: string) => {
     const active = href === '/' ? pathname === '/' : pathname?.startsWith(href);
-    return `rounded-xl px-3 py-1.5 text-sm font-medium transition whitespace-nowrap ${
+    return `rounded-xl px-3 py-2 text-sm font-medium transition whitespace-nowrap ${
       active
-        ? 'bg-[#E7F5EC] text-[#045D2F] font-semibold border border-[#BDE4CC]/80'
+        ? 'bg-[#E7F5EC] text-[#045D2F] font-semibold'
         : 'text-slate-700 hover:bg-slate-100 hover:text-[#045D2F]'
     }`;
   };
@@ -65,14 +72,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {dict.nav.skipToContent}
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-emerald-950/10 bg-white/95 backdrop-blur shadow-[0_4px_20px_rgba(4,93,47,0.04)]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
-          <div className="flex items-center gap-5 min-w-0">
+      <header className="sticky top-0 z-40 w-full border-b border-emerald-950/10 bg-white/95 backdrop-blur">
+        <div className="w-full flex items-center justify-between gap-4 px-4 py-2.5 sm:px-8 lg:px-10">
+          <div className="flex items-center gap-6 min-w-0">
             <Link href="/" className="flex items-center shrink-0">
               <img
                 src="/images/logo.png"
                 alt={dict.brand.name}
-                className="h-9 sm:h-10 w-auto object-contain"
+                className="h-10 sm:h-11 w-auto object-contain"
               />
             </Link>
             <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-1.5">
@@ -101,9 +108,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {user.globalRole === GlobalRole.SUPER_ADMIN && (
                     <Link
                       href="/admin"
-                      className={`rounded-xl px-3 py-1.5 text-sm font-semibold transition whitespace-nowrap ${
+                      className={`rounded-xl px-3 py-2 text-sm font-semibold transition whitespace-nowrap ${
                         pathname?.startsWith('/admin')
-                          ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                          ? 'bg-rose-50 text-rose-800'
                           : 'text-rose-700 hover:bg-rose-50'
                       }`}
                     >
@@ -130,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#0B1B2B] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#172D44] transition"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#0B1B2B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#172D44] transition"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>{dict.nav.logout}</span>
@@ -139,14 +146,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="hidden sm:flex items-center gap-2">
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#045D2F] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#034724] transition shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#045D2F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#034724] transition"
                 >
                   <LogIn className="h-3.5 w-3.5" />
                   <span>{dict.nav.login}</span>
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-full border border-[#045D2F]/30 bg-[#F4FAF6] px-4 py-1.5 text-xs font-semibold text-[#045D2F] hover:bg-[#E7F5EC] transition"
+                  className="rounded-full border border-[#045D2F]/30 bg-[#F4FAF6] px-4 py-2 text-xs font-semibold text-[#045D2F] hover:bg-[#E7F5EC] transition"
                 >
                   {dict.nav.register}
                 </Link>
@@ -166,30 +173,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {mobileOpen && (
           <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1.5 text-sm">
-            <Link href="/hackathons" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 font-medium hover:bg-[#F4FAF6]">
+            <Link href="/hackathons" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 font-medium hover:bg-[#F4FAF6]">
               {dict.nav.hackathons}
             </Link>
             {user ? (
               <>
-                <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
+                <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-[#F4FAF6]">
                   {dict.nav.dashboard}
                 </Link>
-                <Link href="/teams" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
+                <Link href="/teams" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-[#F4FAF6]">
                   {dict.nav.teams}
                 </Link>
-                <Link href="/profile" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
+                <Link href="/profile" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-[#F4FAF6]">
                   {dict.nav.profile}
                 </Link>
-                <Link href="/jury" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
+                <Link href="/jury" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-[#F4FAF6]">
                   {dict.nav.jury}
                 </Link>
                 {(user.globalRole === GlobalRole.CLIENT_ADMIN || user.globalRole === GlobalRole.SUPER_ADMIN) && (
-                  <Link href="/organizer" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 hover:bg-[#F4FAF6]">
+                  <Link href="/organizer" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-[#F4FAF6]">
                     {dict.nav.organizer}
                   </Link>
                 )}
                 {user.globalRole === GlobalRole.SUPER_ADMIN && (
-                  <Link href="/admin" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-1.5 text-rose-700 font-semibold">
+                  <Link href="/admin" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 text-rose-700 font-semibold">
                     {dict.nav.admin}
                   </Link>
                 )}
@@ -211,38 +218,43 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 space-y-2">
-        {!isOnline && <FeedbackBanner kind="warning" message={dict.common.offlineBanner} />}
-        {platformStatus?.maintenanceMode && (
-          <FeedbackBanner
-            kind="warning"
-            message={
-              (locale === 'en' ? platformStatus.maintenanceMessageEn : platformStatus.maintenanceMessageFr) ||
-              dict.common.maintenanceBanner
-            }
-          />
-        )}
-      </div>
+      {(!isOnline || platformStatus?.maintenanceMode) && (
+        <div className="w-full px-4 pt-3 sm:px-8 lg:px-10 space-y-2">
+          {!isOnline && <FeedbackBanner kind="warning" message={dict.common.offlineBanner} />}
+          {platformStatus?.maintenanceMode && (
+            <FeedbackBanner
+              kind="warning"
+              message={
+                (locale === 'en' ? platformStatus.maintenanceMessageEn : platformStatus.maintenanceMessageFr) ||
+                dict.common.maintenanceBanner
+              }
+            />
+          )}
+        </div>
+      )}
 
-      <main id="main-content" className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+      <main
+        id="main-content"
+        className={
+          isFullBleed
+            ? 'flex-1 w-full flex flex-col'
+            : 'flex-1 w-full max-w-[1600px] mx-auto px-4 py-6 sm:px-8 lg:px-10'
+        }
+      >
         {children}
       </main>
 
-      <footer className="bg-[#023B1E] text-emerald-100/90 py-6 text-xs mt-8 relative overflow-hidden">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 relative z-10">
+      <footer className="w-full bg-[#023B1E] text-emerald-100/90 py-5 text-xs">
+        <div className="w-full flex flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center rounded-lg bg-white px-2.5 py-1 shadow-sm">
-              <img
-                src="/images/logo.png"
-                alt={dict.brand.name}
-                className="h-6 w-auto object-contain"
-              />
+            <span className="inline-flex items-center rounded-lg bg-white px-2.5 py-1">
+              <img src="/images/logo.png" alt={dict.brand.name} className="h-6 w-auto object-contain" />
             </span>
-            <span className="text-emerald-100/80">
+            <span className="text-emerald-100/85">
               Ensemble, construisons la souveraineté numérique du Burkina Faso ({dict.brand.timezoneLabel}).
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-emerald-100">
+          <div className="flex flex-wrap items-center gap-5 text-emerald-100">
             <Link href="/legal" className="hover:text-[#F5B700] hover:underline">
               {dict.legal.legalNoticeLink}
             </Link>
@@ -256,7 +268,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setFeedbackOpen((prev) => !prev)}
-                className="rounded-full border border-emerald-400/30 px-3 py-1 font-semibold text-[#F5B700] hover:bg-white/10"
+                className="rounded-full border border-emerald-400/40 px-3.5 py-1 font-semibold text-[#F5B700] hover:bg-white/10"
               >
                 Feedback plateforme
               </button>
@@ -264,7 +276,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         {feedbackOpen && user && (
-          <form onSubmit={handleSendFeedback} className="mx-auto mt-4 max-w-xl rounded-2xl border border-emerald-200 bg-white p-4 space-y-3 text-slate-900 shadow-lg relative z-10">
+          <form onSubmit={handleSendFeedback} className="mx-auto mt-4 max-w-xl rounded-2xl border border-emerald-200 bg-white p-4 space-y-3 text-slate-900 shadow-lg">
             <div className="flex items-center justify-between">
               <span className="font-bold text-[#045D2F]">Retour utilisateur (TRA-09)</span>
               <button type="button" onClick={() => setFeedbackOpen(false)} className="text-slate-500 hover:text-slate-800">✕</button>
