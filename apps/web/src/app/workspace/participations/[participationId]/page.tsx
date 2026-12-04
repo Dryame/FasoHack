@@ -3,10 +3,10 @@
 import React, { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ProjectItem, ProjectVisibility } from '@fasohack/shared';
-import { Upload } from 'lucide-react';
+import { FolderKanban, Upload } from 'lucide-react';
 import { useApp } from '../../../../lib/context/app-context';
 import { getErrorMessage, sdk } from '../../../../lib/sdk';
-import { Card, FeedbackBanner, StatusBadge } from '../../../../components/ui/primitives';
+import { Card, FeedbackBanner, StatusBadge, WorkspaceBanner } from '../../../../components/ui/primitives';
 
 export default function ProjectWorkspacePage() {
   const { participationId } = useParams<{ participationId: string }>();
@@ -96,19 +96,25 @@ export default function ProjectWorkspacePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">{dict.workspace.projectWorkspace}</h1>
+    <div className="w-full space-y-6">
+      <WorkspaceBanner
+        eyebrow="Espace Projet & Soumissions (ClamAV)"
+        title={dict.workspace.projectWorkspace}
+        subtitle="Décrivez votre solution, versionnez vos soumissions et déposez vos livrables sécurisés."
+        icon={<FolderKanban className="h-7 w-7" />}
+      />
+
       {feedback && <FeedbackBanner kind={feedback.kind} message={feedback.text} />}
 
       <Card title="1. Fiche projet (PRJ-01 / PRJ-10)">
         <form onSubmit={handleUpsertProject} className="space-y-3 text-sm">
           <div className="grid gap-3 sm:grid-cols-2">
-            <input type="text" required value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} placeholder="Titre du projet" className="rounded-md border px-3 py-2" />
-            <input type="text" value={license} onChange={(e) => setLicense(e.target.value)} placeholder="Licence (MIT, Apache-2.0...)" className="rounded-md border px-3 py-2" />
+            <input type="text" required value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} placeholder="Titre du projet" className="rounded-xl border border-slate-200 px-3 py-2" />
+            <input type="text" value={license} onChange={(e) => setLicense(e.target.value)} placeholder="Licence (MIT, Apache-2.0...)" className="rounded-xl border border-slate-200 px-3 py-2" />
           </div>
-          <textarea required rows={3} value={projectDesc} onChange={(e) => setProjectDesc(e.target.value)} placeholder="Description détaillée de la solution" className="w-full rounded-md border px-3 py-2" />
+          <textarea required rows={3} value={projectDesc} onChange={(e) => setProjectDesc(e.target.value)} placeholder="Description détaillée de la solution" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" className="rounded-md bg-emerald-700 px-4 py-2 font-semibold text-white">
+            <button type="submit" className="rounded-full bg-[#045D2F] px-5 py-2 text-xs font-bold text-white hover:bg-[#034724]">
               {dict.common.save}
             </button>
             {project && (
@@ -118,7 +124,7 @@ export default function ProjectWorkspacePage() {
                   const updated = await sdk.projects.updateVisibility(project.id, e.target.value as ProjectVisibility);
                   setProject(updated);
                 }}
-                className="rounded-md border px-3 py-2 bg-white"
+                className="rounded-xl border border-slate-200 px-3 py-2 bg-white text-sm"
               >
                 {Object.values(ProjectVisibility).map((v) => (
                   <option key={v} value={v}>{dict.enums.visibility[v]}</option>
@@ -133,13 +139,13 @@ export default function ProjectWorkspacePage() {
         <>
           <Card title={`2. ${dict.workspace.newSubmissionVersion}`}>
             <form onSubmit={handleCreateSubmission} className="space-y-3 text-sm">
-              <input type="text" required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Titre de la version (ex: Prototype v1.0)" className="w-full rounded-md border px-3 py-2" />
-              <textarea required rows={2} value={subDesc} onChange={(e) => setSubDesc(e.target.value)} placeholder="Notes de version & architecture" className="w-full rounded-md border px-3 py-2" />
+              <input type="text" required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Titre de la version (ex: Prototype v1.0)" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
+              <textarea required rows={2} value={subDesc} onChange={(e) => setSubDesc(e.target.value)} placeholder="Notes de version & architecture" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
               <div className="grid gap-3 sm:grid-cols-2">
-                <input type="url" value={codeRepoUrl} onChange={(e) => setCodeRepoUrl(e.target.value)} placeholder="URL dépôt Git" className="rounded-md border px-3 py-2" />
-                <input type="url" value={demoUrl} onChange={(e) => setDemoUrl(e.target.value)} placeholder="URL démo" className="rounded-md border px-3 py-2" />
+                <input type="url" value={codeRepoUrl} onChange={(e) => setCodeRepoUrl(e.target.value)} placeholder="URL dépôt Git" className="rounded-xl border border-slate-200 px-3 py-2" />
+                <input type="url" value={demoUrl} onChange={(e) => setDemoUrl(e.target.value)} placeholder="URL démo" className="rounded-xl border border-slate-200 px-3 py-2" />
               </div>
-              <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 font-semibold text-white">
+              <button type="submit" className="rounded-full bg-[#0B1B2B] px-5 py-2 text-xs font-bold text-white hover:bg-[#172D44]">
                 {dict.common.submit}
               </button>
             </form>
@@ -147,19 +153,19 @@ export default function ProjectWorkspacePage() {
 
           <Card title="3. Versions déposées & Livrables (ClamAV)">
             {uploadProgress !== null && (
-              <div className="mb-3 w-full rounded bg-slate-200 h-2">
-                <div className="bg-emerald-600 h-2 rounded" style={{ width: `${uploadProgress}%` }} />
+              <div className="mb-3 w-full rounded-full bg-slate-200 h-2">
+                <div className="bg-[#045D2F] h-2 rounded-full" style={{ width: `${uploadProgress}%` }} />
               </div>
             )}
             <div className="space-y-4">
               {(project.submissions ?? []).map((sub) => (
-                <div key={sub.id} className="rounded-lg border p-4 space-y-2 text-sm">
+                <div key={sub.id} className="rounded-2xl border border-slate-200 bg-[#FAFCFB] p-4 space-y-2 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold">Version {sub.version} — {sub.title}</span>
+                    <span className="font-bold text-[#0B1B2B]">Version {sub.version} — {sub.title}</span>
                     {sub.isCurrent && <StatusBadge label="Version active" tone="success" />}
                   </div>
                   <p className="text-slate-600">{sub.description}</p>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#045D2F]/30 bg-white px-4 py-1.5 text-xs font-semibold text-[#045D2F] hover:bg-[#F4FAF6]">
                     <Upload className="h-3.5 w-3.5" />
                     <span>{dict.workspace.uploadDeliverable}</span>
                     <input
@@ -174,7 +180,7 @@ export default function ProjectWorkspacePage() {
                   {(sub.files ?? []).length > 0 && (
                     <ul className="mt-2 space-y-1 text-xs">
                       {sub.files!.map((f) => (
-                        <li key={f.id} className="flex items-center justify-between rounded bg-slate-50 px-2.5 py-1">
+                        <li key={f.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-1.5">
                           <span>{f.fileName} ({Math.round(f.sizeBytes / 1024)} Ko)</span>
                           <StatusBadge
                             label={dict.enums.scanStatus[f.scanStatus] ?? f.scanStatus}
@@ -193,3 +199,4 @@ export default function ProjectWorkspacePage() {
     </div>
   );
 }
+

@@ -3,9 +3,11 @@
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { KeyRound, Lock } from 'lucide-react';
 import { useApp } from '../../../lib/context/app-context';
 import { getErrorMessage, sdk } from '../../../lib/sdk';
-import { Card, FeedbackBanner } from '../../../components/ui/primitives';
+import { AuthSplitLayout } from '../../../components/auth/auth-split-layout';
+import { FeedbackBanner } from '../../../components/ui/primitives';
 
 function ResetInner() {
   const searchParams = useSearchParams();
@@ -25,21 +27,48 @@ function ResetInner() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-8">
-      <Card title={dict.auth.resetPasswordTitle}>
+    <AuthSplitLayout>
+      <div className="space-y-6">
+        <div className="text-center space-y-2">
+          <img src="/images/logo.png" alt="FasoHack" className="h-10 w-auto mx-auto object-contain" />
+          <h2 className="text-2xl font-extrabold text-[#0B1B2B]">{dict.auth.resetPasswordTitle}</h2>
+        </div>
         <form onSubmit={handleSubmit} className="space-y-4 text-sm">
           {feedback && <FeedbackBanner kind={feedback.kind} message={feedback.text} />}
-          <input type="text" required value={token} onChange={(e) => setToken(e.target.value)} placeholder="Jeton de réinitialisation" className="w-full rounded-md border border-slate-300 px-3 py-2" />
-          <input type="password" required minLength={12} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Nouveau mot de passe (min. 12 caractères)" className="w-full rounded-md border border-slate-300 px-3 py-2" />
-          <button type="submit" className="w-full rounded-md bg-emerald-700 py-2 font-semibold text-white">
+          <div className="relative">
+            <KeyRound className="absolute left-3.5 top-3 h-4 w-4 text-[#045D2F]" />
+            <input
+              type="text"
+              required
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder="Jeton de réinitialisation"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-10 pr-4 py-2.5 focus:bg-white"
+            />
+          </div>
+          <div className="relative">
+            <Lock className="absolute left-3.5 top-3 h-4 w-4 text-[#045D2F]" />
+            <input
+              type="password"
+              required
+              minLength={12}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Nouveau mot de passe (min. 12 caractères)"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-10 pr-4 py-2.5 focus:bg-white"
+            />
+          </div>
+          <button type="submit" className="w-full rounded-full bg-[#045D2F] py-3 font-bold text-white hover:bg-[#034724] transition">
             {dict.common.confirm}
           </button>
           {feedback?.kind === 'success' && (
-            <Link href="/login" className="block text-center text-emerald-700 font-semibold">{dict.nav.login}</Link>
+            <Link href="/login" className="block text-center text-xs font-bold text-[#045D2F] hover:underline">
+              {dict.nav.login}
+            </Link>
           )}
         </form>
-      </Card>
-    </div>
+      </div>
+    </AuthSplitLayout>
   );
 }
 
@@ -50,3 +79,4 @@ export default function ResetPasswordPage() {
     </Suspense>
   );
 }
+

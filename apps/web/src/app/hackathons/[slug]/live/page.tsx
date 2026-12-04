@@ -14,7 +14,7 @@ import {
 import { Activity, Send } from 'lucide-react';
 import { useApp } from '../../../../lib/context/app-context';
 import { getErrorMessage, sdk, WS_BASE_URL } from '../../../../lib/sdk';
-import { Card, FeedbackBanner, ServerCountdown, StatusBadge } from '../../../../components/ui/primitives';
+import { Card, FeedbackBanner, ServerCountdown, StatusBadge, WorkspaceBanner } from '../../../../components/ui/primitives';
 
 export default function HackathonLivePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -90,27 +90,29 @@ export default function HackathonLivePage() {
   const serverTime = participantLive?.serverTimeUtc ?? organizerLive?.serverTimeUtc ?? new Date().toISOString();
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <Activity className="h-6 w-6 text-emerald-700" />
-          {dict.workspace.liveRoomTitle}
-        </h1>
-        {liveMilestone && (
-          <ServerCountdown serverTimeUtc={serverTime} targetAt={liveMilestone.at} label={liveMilestone.code} />
-        )}
-      </div>
+    <div className="w-full space-y-6">
+      <WorkspaceBanner
+        eyebrow="Salle Live Temps Réel"
+        title={dict.workspace.liveRoomTitle}
+        subtitle={hackathon.title ?? hackathon.slug}
+        icon={<Activity className="h-7 w-7" />}
+        rightSlot={
+          liveMilestone ? (
+            <ServerCountdown serverTimeUtc={serverTime} targetAt={liveMilestone.at} label={liveMilestone.code} />
+          ) : undefined
+        }
+      />
 
       <FeedbackBanner kind="warning" message={dict.workspace.rg63Notice} />
       {feedback && <FeedbackBanner kind={feedback.kind} message={feedback.text} />}
 
       {organizerLive && (
         <Card title="Compteurs en direct (Organisateur — SUI-02/03)">
-          <div className="grid gap-3 sm:grid-cols-4 text-sm">
-            <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Places occupées</p><p className="text-xl font-bold">{organizerLive.counters.occupiedSpots}</p></div>
-            <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Liste d’attente</p><p className="text-xl font-bold">{organizerLive.counters.waitlisted}</p></div>
-            <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Check-ins présentiel</p><p className="text-xl font-bold">{organizerLive.counters.checkedInParticipants}</p></div>
-            <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Tickets support actifs</p><p className="text-xl font-bold">{organizerLive.counters.activeSupportRequests}</p></div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+            <div className="rounded-xl bg-[#F4FAF6] border border-[#CDE9D7] p-4"><p className="text-xs text-slate-500">Places occupées</p><p className="text-2xl font-black text-[#045D2F]">{organizerLive.counters.occupiedSpots}</p></div>
+            <div className="rounded-xl bg-[#F4FAF6] border border-[#CDE9D7] p-4"><p className="text-xs text-slate-500">Liste d’attente</p><p className="text-2xl font-black text-[#0B1B2B]">{organizerLive.counters.waitlisted}</p></div>
+            <div className="rounded-xl bg-[#F4FAF6] border border-[#CDE9D7] p-4"><p className="text-xs text-slate-500">Check-ins présentiel</p><p className="text-2xl font-black text-[#0B1B2B]">{organizerLive.counters.checkedInParticipants}</p></div>
+            <div className="rounded-xl bg-[#F4FAF6] border border-[#CDE9D7] p-4"><p className="text-xs text-slate-500">Tickets support actifs</p><p className="text-2xl font-black text-[#926000]">{organizerLive.counters.activeSupportRequests}</p></div>
           </div>
         </Card>
       )}
@@ -124,9 +126,9 @@ export default function HackathonLivePage() {
               {announcements.map((a) => {
                 const tr = resolveTranslation(a.translations, locale, hackathon.primaryLanguage).item;
                 return (
-                  <div key={a.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+                  <div key={a.id} className="rounded-xl border border-slate-200 bg-[#FAFCFB] p-3.5 text-sm">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold">{tr?.title ?? 'Annonce'}</span>
+                      <span className="font-bold text-[#0B1B2B]">{tr?.title ?? 'Annonce'}</span>
                       <StatusBadge label={a.target} tone={a.isPinned ? 'warning' : 'neutral'} />
                     </div>
                     <p className="mt-1 text-slate-700">{tr?.content}</p>
@@ -139,20 +141,20 @@ export default function HackathonLivePage() {
 
         <Card title={dict.workspace.supportRequestsTitle}>
           {participantLive && (
-            <form onSubmit={handleSupportSubmit} className="mb-4 space-y-2 border-b pb-4 text-sm">
-              <input type="text" required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Sujet du blocage" className="w-full rounded-md border px-3 py-1.5" />
-              <textarea required rows={2} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Décrivez votre besoin d’assistance" className="w-full rounded-md border px-3 py-1.5" />
-              <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white">
+            <form onSubmit={handleSupportSubmit} className="mb-4 space-y-2.5 border-b border-slate-100 pb-4 text-sm">
+              <input type="text" required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Sujet du blocage" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
+              <textarea required rows={2} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Décrivez votre besoin d’assistance" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded-full bg-[#045D2F] px-4 py-2 text-xs font-bold text-white hover:bg-[#034724]">
                 <Send className="h-3.5 w-3.5" />
                 {dict.workspace.newSupportRequest}
               </button>
             </form>
           )}
-          <div className="space-y-2 text-xs">
+          <div className="space-y-2.5 text-xs">
             {supportList.map((req) => (
-              <div key={req.id} className="rounded-lg border p-3 space-y-1.5">
+              <div key={req.id} className="rounded-xl border border-slate-200 bg-[#FAFCFB] p-3 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-sm">{req.subject}</span>
+                  <span className="font-bold text-sm text-[#0B1B2B]">{req.subject}</span>
                   <StatusBadge label={dict.enums.supportStatus[req.status] ?? req.status} tone={req.status === 'RESOLVED' ? 'success' : 'info'} />
                 </div>
                 <p className="text-slate-700">{req.message}</p>
@@ -164,7 +166,7 @@ export default function HackathonLivePage() {
                         const updated = await sdk.support.claimRequest(hackathon.id, req.id);
                         setSupportList((prev) => prev.map((x) => (x.id === req.id ? updated : x)));
                       }}
-                      className="rounded border px-2 py-1 font-semibold hover:bg-slate-50"
+                      className="rounded-full border border-slate-300 bg-white px-3 py-1 font-semibold hover:bg-slate-50"
                     >
                       Prendre en charge (Mentor)
                     </button>
@@ -176,7 +178,7 @@ export default function HackathonLivePage() {
                         const updated = await sdk.support.resolveRequest(hackathon.id, req.id, 'Résolu par mentor');
                         setSupportList((prev) => prev.map((x) => (x.id === req.id ? updated : x)));
                       }}
-                      className="rounded bg-emerald-700 px-2 py-1 font-semibold text-white"
+                      className="rounded-full bg-[#045D2F] px-3 py-1 font-semibold text-white"
                     >
                       Marquer résolu
                     </button>
@@ -190,3 +192,4 @@ export default function HackathonLivePage() {
     </div>
   );
 }
+

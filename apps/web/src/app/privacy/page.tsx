@@ -2,17 +2,22 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { ShieldCheck } from 'lucide-react';
 import { useApp } from '../../lib/context/app-context';
-import { Card } from '../../components/ui/primitives';
+import { Card, WorkspaceBanner } from '../../components/ui/primitives';
 
 export default function PrivacyPage() {
   const { locale, dict } = useApp();
   const isEn = locale === 'en';
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">{dict.legal.privacyTitle}</h1>
+    <div className="w-full space-y-6">
+      <WorkspaceBanner
+        eyebrow="Loi N° 001-2021/AN • CIL"
+        title={dict.legal.privacyTitle}
+        icon={<ShieldCheck className="h-7 w-7" />}
+      />
       <Card>
-        <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
+        <div className="space-y-4 text-sm text-slate-700 leading-relaxed max-w-4xl">
           <p>
             {isEn
               ? 'In accordance with Burkina Faso Law No. 001-2021/AN, FasoHack processes personal data solely for managing hackathon registrations, team coordination, multi-channel notifications (subject to explicit opt-in consent), and fair jury evaluation.'
@@ -35,7 +40,7 @@ export default function PrivacyPage() {
                 : 'Droit à l’effacement / anonymisation (AUT-13) : anonymisez votre compte de façon irréversible depuis votre profil tout en préservant la traçabilité d’audit.'}
             </li>
           </ul>
-          <Link href="/profile" className="inline-block rounded-md bg-emerald-700 px-4 py-2 text-xs font-semibold text-white">
+          <Link href="/profile" className="inline-block rounded-full bg-[#045D2F] px-5 py-2 text-xs font-bold text-white hover:bg-[#034724]">
             {dict.nav.profile}
           </Link>
         </div>
@@ -43,3 +48,4 @@ export default function PrivacyPage() {
     </div>
   );
 }
+

@@ -12,40 +12,31 @@ import {
 } from '@fasohack/shared';
 import {
   ArrowRight,
-  BarChart3,
+  Building2,
   Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Code2,
+  Globe,
   LayoutGrid,
-  Lightbulb,
   MapPin,
   PlayCircle,
-  Rocket,
   Search,
-  ShieldCheck,
-  Sprout,
   Users,
 } from 'lucide-react';
 import { useApp } from '../../lib/context/app-context';
 import { sdk } from '../../lib/sdk';
 import { StatusBadge } from '../../components/ui/primitives';
 
-const TILE_PALETTES = [
-  { bg: 'bg-[#E2F5EA]', text: 'text-[#045D2F]', icon: Rocket },
-  { bg: 'bg-[#E3F0FF]', text: 'text-[#0E56A8]', icon: Lightbulb },
-  { bg: 'bg-[#EDE8FF]', text: 'text-[#5432B3]', icon: ShieldCheck },
-  { bg: 'bg-[#FEF3D9]', text: 'text-[#926000]', icon: Sprout },
-  { bg: 'bg-[#DFF5F3]', text: 'text-[#0A6C64]', icon: Code2 },
-  { bg: 'bg-[#FFE6EC]', text: 'text-[#A61D3D]', icon: BarChart3 },
-];
-
 type StatusBucket = '' | 'UPCOMING' | 'ONGOING' | 'FINISHED';
+
+type HackathonWithOrg = HackathonPublicSummary & {
+  organization?: { name?: string } | null;
+};
 
 export default function HackathonsDirectoryPage() {
   const { locale, dict } = useApp();
-  const [items, setItems] = useState<HackathonPublicSummary[]>([]);
+  const [items, setItems] = useState<HackathonWithOrg[]>([]);
   const [search, setSearch] = useState('');
   const [bucket, setBucket] = useState<StatusBucket>('');
   const [status, setStatus] = useState<string>('');
@@ -69,7 +60,7 @@ export default function HackathonsDirectoryPage() {
         page,
         limit: 12,
       });
-      setItems(data.items);
+      setItems(data.items as HackathonWithOrg[]);
       setTotal(data.total);
       setTotalPages(data.totalPages);
     } catch {
@@ -115,10 +106,9 @@ export default function HackathonsDirectoryPage() {
 
   return (
     <div className="flex-1 w-full grid lg:grid-cols-[290px_1fr] xl:grid-cols-[310px_1fr]">
-      {/* Colonne latérale pleine hauteur sans stickers */}
-      <aside className="bg-gradient-to-b from-[#024B27] via-[#045D2F] to-[#02351B] px-7 py-8 lg:py-10 text-white flex flex-col justify-between">
+      <aside className="bg-gradient-to-b from-[#023B1E] via-[#045D2F] to-[#022E17] px-7 py-8 lg:py-10 text-white flex flex-col justify-between">
         <div className="space-y-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[#F5B700]">
             {dict.nav.hackathons}
           </p>
           <h1 className="text-3xl font-black leading-tight tracking-tight">
@@ -141,23 +131,22 @@ export default function HackathonsDirectoryPage() {
           <button
             type="button"
             onClick={() => searchInputRef.current?.focus()}
-            className="inline-flex items-center gap-2 rounded-full bg-[#F5B700] px-5 py-2.5 text-xs font-extrabold text-[#0B1B2B] hover:bg-[#E2A900] transition"
+            className="inline-flex items-center gap-2 rounded-full bg-[#F5B700] px-5 py-2.5 text-xs font-extrabold text-[#0B1B2B] hover:bg-[#E2A900] transition shadow-sm"
           >
             <span>{dict.publicZone.browseHackathons}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <p className="mt-8 pt-6 border-t border-white/10 text-xs text-emerald-100/75">
+        <p className="mt-8 pt-6 border-t border-white/10 text-xs text-emerald-100/80">
           {total} {dict.common.resultsCount} • {dict.brand.timezoneLabel}
         </p>
       </aside>
 
-      {/* Catalogue pleine largeur */}
-      <div className="bg-[#F4FAF6] px-4 py-6 sm:px-8 lg:px-10 lg:py-8 space-y-6">
+      <div className="bg-[#EAF4EE] px-4 py-6 sm:px-8 lg:px-10 lg:py-8 space-y-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#0B1B2B]">{dict.nav.hackathons}</h2>
+            <h2 className="text-2xl font-black text-[#0B1B2B]">{dict.nav.hackathons}</h2>
             <p className="mt-1 text-xs text-slate-600">
               {locale === 'en'
                 ? 'Discover all public hackathons and find your next challenge.'
@@ -180,7 +169,6 @@ export default function HackathonsDirectoryPage() {
           </div>
         </div>
 
-        {/* Barre de filtres bien structurée */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-950/10 bg-white px-4 py-3 shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -280,78 +268,136 @@ export default function HackathonsDirectoryPage() {
           </div>
         ) : (
           <>
-            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-              {visibleItems.map((h, idx) => {
+            <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-3">
+              {visibleItems.map((h) => {
                 const resolved = h.translations
                   ? resolveTranslation(h.translations, locale, h.primaryLanguage).item
                   : null;
                 const safeBanner = sanitizeSafeUrl(h.bannerUrl);
-                const palette = TILE_PALETTES[idx % TILE_PALETTES.length];
-                const TileIcon = palette.icon;
-                const statusTone =
-                  h.status === HackathonStatus.REGISTRATION_OPEN
-                    ? 'success'
-                    : h.status === HackathonStatus.RESULTS_PUBLISHED || h.status === HackathonStatus.ARCHIVED
-                      ? 'neutral'
-                      : 'info';
+                const title = h.title ?? resolved?.title ?? h.slug;
+                const theme = h.theme ?? resolved?.theme ?? 'Innovation Numérique';
+                const isOpen = h.status === HackathonStatus.REGISTRATION_OPEN;
+                const statusTone = isOpen
+                  ? 'success'
+                  : h.status === HackathonStatus.RESULTS_PUBLISHED || h.status === HackathonStatus.ARCHIVED
+                    ? 'neutral'
+                    : 'info';
 
                 return (
                   <article
                     key={h.id}
-                    className="rounded-2xl border border-emerald-950/10 bg-white p-4 shadow-sm hover:shadow-md hover:border-[#045D2F]/35 transition flex flex-col sm:flex-row gap-4"
+                    className="group rounded-2xl border border-emerald-950/15 bg-white shadow-[0_10px_28px_rgba(4,93,47,0.08)] hover:shadow-[0_16px_36px_rgba(4,93,47,0.14)] hover:border-[#045D2F]/40 transition flex flex-col overflow-hidden"
                   >
-                    <div className="w-full h-32 sm:w-24 sm:h-24 shrink-0 rounded-xl overflow-hidden">
-                      {safeBanner ? (
+                    {/* Bandeau architectural haute lisibilité (zéro sticker) */}
+                    {safeBanner ? (
+                      <div className="relative h-40 w-full overflow-hidden bg-[#023B1E]">
                         <img
                           src={safeBanner}
-                          alt={h.title ?? resolved?.title ?? h.slug}
-                          className="h-full w-full object-cover"
+                          alt={title}
+                          className="h-full w-full object-cover group-hover:scale-[1.02] transition duration-300"
                         />
-                      ) : (
-                        <div className={`h-full w-full ${palette.bg} flex items-center justify-center`}>
-                          <TileIcon className={`h-9 w-9 ${palette.text}`} />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#023B1E]/90 via-[#023B1E]/25 to-transparent" />
+                        <div className="absolute top-3 left-4 right-4 flex items-center justify-between gap-2">
                           <StatusBadge label={dict.enums.hackathonStatus[h.status] ?? h.status} tone={statusTone} />
-                          <span className="text-[11px] font-medium text-slate-500">
+                          <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#0B1B2B]">
                             {dict.enums.locationMode[h.locationMode]}
                           </span>
                         </div>
-                        <h3 className="mt-1.5 text-base font-extrabold text-[#0B1B2B] truncate">
-                          {h.title ?? resolved?.title ?? h.slug}
-                        </h3>
-                        <p className="text-xs text-slate-600 line-clamp-1">
-                          {h.theme ?? resolved?.theme ?? ''}
-                        </p>
+                        <div className="absolute bottom-3 left-4 right-4 text-white">
+                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#F5B700] truncate">
+                            {theme}
+                          </p>
+                          <h3 className="text-base font-black leading-snug line-clamp-1">{title}</h3>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-gradient-to-br from-[#023B1E] via-[#045D2F] to-[#0A6F3B] p-5 text-white space-y-3 border-b-2 border-[#F5B700]/70">
+                        <div className="flex items-center justify-between gap-2">
+                          <StatusBadge label={dict.enums.hackathonStatus[h.status] ?? h.status} tone={statusTone} />
+                          <span className="rounded-full bg-white/15 border border-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                            {dict.enums.locationMode[h.locationMode]}
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#F5B700] truncate">
+                            {theme}
+                          </p>
+                          <h3 className="text-lg font-black leading-snug line-clamp-2 min-h-[3rem]">
+                            {title}
+                          </h3>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Corps structuré 2x2 */}
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-3">
+                        {h.organization?.name && (
+                          <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#045D2F]">
+                            <Building2 className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">{h.organization.name}</span>
+                          </p>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-[#F4FAF6] border border-[#D4EADF] p-3 text-xs">
+                          <div className="space-y-0.5">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                              <Calendar className="h-3 w-3 text-[#045D2F]" />
+                              {locale === 'en' ? 'Starts' : 'Début'}
+                            </span>
+                            <p className="font-bold text-[#0B1B2B] truncate">
+                              {formatOuagadougouDate(h.startsAt, locale)}
+                            </p>
+                          </div>
+
+                          <div className="space-y-0.5">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                              <MapPin className="h-3 w-3 text-[#045D2F]" />
+                              {locale === 'en' ? 'Location' : 'Lieu'}
+                            </span>
+                            <p className="font-bold text-[#0B1B2B] truncate">
+                              {h.location ?? dict.enums.locationMode[h.locationMode]}
+                            </p>
+                          </div>
+
+                          <div className="space-y-0.5">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                              <Users className="h-3 w-3 text-[#045D2F]" />
+                              {locale === 'en' ? 'Team size' : 'Équipe'}
+                            </span>
+                            <p className="font-bold text-[#0B1B2B]">
+                              {h.teamSizeMin ?? 1}–{h.teamSizeMax ?? '∞'} membres
+                            </p>
+                          </div>
+
+                          <div className="space-y-0.5">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                              <Globe className="h-3 w-3 text-[#045D2F]" />
+                              {locale === 'en' ? 'Language' : 'Langue'}
+                            </span>
+                            <p className="font-bold text-[#0B1B2B]">
+                              {h.primaryLanguage ?? 'FR'}
+                            </p>
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="h-3.5 w-3.5 text-[#045D2F]" />
-                          {formatOuagadougouDate(h.startsAt, locale)}
-                        </span>
-                        <span className="inline-flex items-center gap-1 truncate">
-                          <MapPin className="h-3.5 w-3.5 text-[#045D2F]" />
-                          {h.location ?? dict.enums.locationMode[h.locationMode]}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
-                          <Users className="h-3.5 w-3.5 text-[#045D2F]" />
-                          {h.teamSizeMin ?? 1}–{h.teamSizeMax ?? '∞'} membres
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          {isOpen
+                            ? locale === 'en' ? 'Open for registration' : 'Inscriptions ouvertes'
+                            : dict.enums.hackathonStatus[h.status] ?? h.status}
                         </span>
                         <Link
                           href={`/hackathons/${h.slug}`}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#045D2F] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#034724] transition"
+                          className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition shadow-sm ${
+                            isOpen
+                              ? 'bg-[#F5B700] text-[#0B1B2B] hover:bg-[#E2A900]'
+                              : 'bg-[#045D2F] text-white hover:bg-[#034724]'
+                          }`}
                         >
-                          <span>{locale === 'en' ? 'View details' : 'Voir détails'}</span>
-                          <ArrowRight className="h-3 w-3" />
+                          <span>{locale === 'en' ? 'Explore challenge' : 'Voir détails'}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
                     </div>
@@ -391,3 +437,4 @@ export default function HackathonsDirectoryPage() {
     </div>
   );
 }
+

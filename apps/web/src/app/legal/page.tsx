@@ -1,17 +1,22 @@
 'use client';
 
 import React from 'react';
+import { Scale } from 'lucide-react';
 import { useApp } from '../../lib/context/app-context';
-import { Card } from '../../components/ui/primitives';
+import { Card, WorkspaceBanner } from '../../components/ui/primitives';
 
 export default function LegalPage() {
   const { locale, dict } = useApp();
   const isEn = locale === 'en';
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">{dict.legal.legalNoticeTitle}</h1>
+    <div className="w-full space-y-6">
+      <WorkspaceBanner
+        eyebrow="Burkina Faso • Cadre juridique"
+        title={dict.legal.legalNoticeTitle}
+        icon={<Scale className="h-7 w-7" />}
+      />
       <Card>
-        <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
+        <div className="space-y-4 text-sm text-slate-700 leading-relaxed max-w-4xl">
           <p>
             <strong>FasoHack</strong> —{' '}
             {isEn
@@ -33,3 +38,4 @@ export default function LegalPage() {
     </div>
   );
 }
+

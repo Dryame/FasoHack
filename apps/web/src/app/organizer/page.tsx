@@ -12,11 +12,12 @@ import {
   RankingPreviewEntry,
   sanitizePlainText,
 } from '@fasohack/shared';
+import { Briefcase } from 'lucide-react';
 import { useApp } from '../../lib/context/app-context';
 import { downloadTextFile, getErrorMessage, sdk } from '../../lib/sdk';
 import { HackathonWizard } from '../../components/organizer/hackathon-wizard';
 import { OrganizationPanel } from '../../components/organizer/organization-panel';
-import { Card, FeedbackBanner, StatusBadge } from '../../components/ui/primitives';
+import { Card, FeedbackBanner, StatusBadge, WorkspaceBanner } from '../../components/ui/primitives';
 
 export default function OrganizerStudioPage() {
   const { locale, dict, user } = useApp();
@@ -80,8 +81,14 @@ export default function OrganizerStudioPage() {
   const specialPrizes = detail?.prizes?.filter((p) => p.isSpecial) ?? [];
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">{dict.nav.organizer}</h1>
+    <div className="w-full space-y-6">
+      <WorkspaceBanner
+        eyebrow="Studio Organisateur"
+        title={dict.nav.organizer}
+        subtitle="Créez vos organisations, configurez vos hackathons, validez les équipes et publiez les résultats officiels."
+        icon={<Briefcase className="h-7 w-7" />}
+      />
+
       {feedback && <FeedbackBanner kind={feedback.kind} message={feedback.text} />}
 
       <OrganizationPanel
@@ -96,8 +103,8 @@ export default function OrganizerStudioPage() {
           <button
             type="button"
             onClick={() => void loadHackathonDetail('')}
-            className={`rounded-md border px-3 py-1.5 font-semibold ${
-              !selectedHackathonId ? 'border-emerald-700 bg-emerald-50 text-emerald-900' : 'bg-white'
+            className={`rounded-full border px-4 py-1.5 font-semibold transition ${
+              !selectedHackathonId ? 'border-[#045D2F] bg-[#E7F5EC] text-[#045D2F]' : 'border-slate-200 bg-white hover:bg-slate-50'
             }`}
           >
             + Nouveau brouillon
@@ -112,8 +119,8 @@ export default function OrganizerStudioPage() {
                 key={h.id}
                 type="button"
                 onClick={() => void loadHackathonDetail(h.id)}
-                className={`flex items-center gap-2 rounded-md border px-3 py-1.5 ${
-                  selectedHackathonId === h.id ? 'border-emerald-700 bg-emerald-50 font-bold' : 'bg-white'
+                className={`flex items-center gap-2 rounded-full border px-4 py-1.5 transition ${
+                  selectedHackathonId === h.id ? 'border-[#045D2F] bg-[#E7F5EC] font-bold text-[#045D2F]' : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
                 <span>{title}</span>
@@ -157,7 +164,7 @@ export default function OrganizerStudioPage() {
                       setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
                     }
                   }}
-                  className="rounded border px-2.5 py-1 hover:bg-slate-50"
+                  className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-medium hover:bg-[#F4FAF6] hover:border-[#045D2F]/35"
                 >
                   → {dict.enums.hackathonStatus[st]}
                 </button>
@@ -168,7 +175,7 @@ export default function OrganizerStudioPage() {
                   const csv = await sdk.participations.exportCsv(detail.id);
                   downloadTextFile(`participants-${detail.slug}.csv`, csv, 'text/csv;charset=utf-8');
                 }}
-                className="rounded border px-2.5 py-1 font-semibold"
+                className="rounded-full border border-[#045D2F]/30 bg-[#F4FAF6] px-3.5 py-1.5 font-semibold text-[#045D2F]"
               >
                 {dict.common.exportCsv} (Participants)
               </button>
@@ -178,20 +185,20 @@ export default function OrganizerStudioPage() {
                   const csv = await sdk.evaluation.exportResultsCsv(detail.id);
                   downloadTextFile(`resultats-${detail.slug}.csv`, csv, 'text/csv;charset=utf-8');
                 }}
-                className="rounded border px-2.5 py-1 font-semibold"
+                className="rounded-full border border-[#045D2F]/30 bg-[#F4FAF6] px-3.5 py-1.5 font-semibold text-[#045D2F]"
               >
                 {dict.common.exportCsv} (Résultats)
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs">
               <input
                 type="password"
                 aria-label="Code 2FA ou mot de passe"
                 value={publishStepUpCode}
                 onChange={(e) => setPublishStepUpCode(e.target.value)}
                 placeholder="Code 2FA ou mot de passe (§7.4)"
-                className="rounded border px-2.5 py-1.5"
+                className="rounded-xl border border-slate-200 px-3 py-1.5"
               />
               <button
                 type="button"
@@ -209,7 +216,7 @@ export default function OrganizerStudioPage() {
                     setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
                   }
                 }}
-                className="rounded bg-amber-500 px-3 py-1.5 font-bold text-slate-950"
+                className="rounded-full bg-[#F5B700] px-4 py-1.5 font-bold text-[#0B1B2B] hover:bg-[#E2A900]"
               >
                 {dict.workspace.publishLevelA}
               </button>
@@ -228,22 +235,22 @@ export default function OrganizerStudioPage() {
                     setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
                   }
                 }}
-                className="rounded bg-slate-900 px-3 py-1.5 font-semibold text-white"
+                className="rounded-full bg-[#0B1B2B] px-4 py-1.5 font-semibold text-white hover:bg-[#172D44]"
               >
                 {dict.workspace.publishLevelB}
               </button>
             </div>
 
             {specialPrizes.length > 0 && participations.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs">
                 <span className="font-bold">Prix spécial (RG80) :</span>
-                <select value={specialPrizeId} onChange={(e) => setSpecialPrizeId(e.target.value)} className="rounded border bg-white px-2 py-1">
+                <select value={specialPrizeId} onChange={(e) => setSpecialPrizeId(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5">
                   <option value="">-- Prix --</option>
                   {specialPrizes.map((sp) => (
                     <option key={sp.id} value={sp.id}>{sp.translations[0]?.title ?? sp.id}</option>
                   ))}
                 </select>
-                <select value={specialParticipationId} onChange={(e) => setSpecialParticipationId(e.target.value)} className="rounded border bg-white px-2 py-1">
+                <select value={specialParticipationId} onChange={(e) => setSpecialParticipationId(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5">
                   <option value="">-- Équipe --</option>
                   {participations.map((p) => (
                     <option key={p.id} value={p.id}>{p.team?.name ?? p.teamId}</option>
@@ -260,18 +267,18 @@ export default function OrganizerStudioPage() {
                       setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
                     }
                   }}
-                  className="rounded bg-emerald-700 px-3 py-1 font-semibold text-white disabled:opacity-40"
+                  className="rounded-full bg-[#045D2F] px-4 py-1.5 font-semibold text-white disabled:opacity-40"
                 >
                   Attribuer
                 </button>
               </div>
             )}
 
-            <div className="border-t pt-3 space-y-2 text-xs">
-              <p className="font-bold text-slate-700">Publier une annonce ciblée (SUI-05)</p>
+            <div className="border-t border-slate-100 pt-3 space-y-2 text-xs">
+              <p className="font-bold text-[#0B1B2B]">Publier une annonce ciblée (SUI-05)</p>
               <div className="flex flex-wrap gap-2">
-                <input type="text" value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} placeholder="Titre" className="rounded border px-2.5 py-1" />
-                <input type="text" value={annContent} onChange={(e) => setAnnContent(e.target.value)} placeholder="Contenu" className="flex-1 rounded border px-2.5 py-1" />
+                <input type="text" value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} placeholder="Titre" className="rounded-xl border border-slate-200 px-3 py-1.5" />
+                <input type="text" value={annContent} onChange={(e) => setAnnContent(e.target.value)} placeholder="Contenu" className="flex-1 min-w-[200px] rounded-xl border border-slate-200 px-3 py-1.5" />
                 <button
                   type="button"
                   onClick={async () => {
@@ -288,7 +295,7 @@ export default function OrganizerStudioPage() {
                       setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
                     }
                   }}
-                  className="rounded bg-emerald-700 px-3 py-1 font-semibold text-white"
+                  className="rounded-full bg-[#045D2F] px-4 py-1.5 font-semibold text-white hover:bg-[#034724]"
                 >
                   Diffuser
                 </button>
@@ -296,10 +303,10 @@ export default function OrganizerStudioPage() {
             </div>
 
             {participations.length > 0 && (
-              <div className="border-t pt-3 space-y-2 text-xs">
-                <p className="font-bold text-slate-700">Participations & Liste d’attente ({participations.length})</p>
+              <div className="border-t border-slate-100 pt-3 space-y-2 text-xs">
+                <p className="font-bold text-[#0B1B2B]">Participations & Liste d’attente ({participations.length})</p>
                 {participations.map((p) => (
-                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-2.5">
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFCFB] p-3">
                     <span>
                       <strong>{p.team?.name ?? p.teamId}</strong> — {dict.enums.participationStatus[p.status]}
                       {p.waitlistPosition ? ` (#${p.waitlistPosition})` : ''}
@@ -312,7 +319,7 @@ export default function OrganizerStudioPage() {
                           await sdk.participations.decide(detail.id, p.id, { accept: true });
                           await loadHackathonDetail(detail.id);
                         }}
-                        className="rounded bg-emerald-700 px-2 py-1 text-white"
+                        className="rounded-full bg-[#045D2F] px-3 py-1 font-semibold text-white"
                       >
                         Accepter
                       </button>
@@ -322,7 +329,7 @@ export default function OrganizerStudioPage() {
                           await sdk.participations.decide(detail.id, p.id, { accept: false, reason: 'Capacité ou critères non remplis' });
                           await loadHackathonDetail(detail.id);
                         }}
-                        className="rounded border border-rose-300 px-2 py-1 text-rose-700"
+                        className="rounded-full border border-rose-300 px-3 py-1 font-semibold text-rose-700"
                       >
                         Rejeter
                       </button>
@@ -332,7 +339,7 @@ export default function OrganizerStudioPage() {
                           await sdk.participations.validateProfile(detail.id, p.id, { approved: true });
                           await loadHackathonDetail(detail.id);
                         }}
-                        className="rounded border px-2 py-1"
+                        className="rounded-full border border-slate-300 bg-white px-3 py-1 font-semibold"
                       >
                         Valider profil (RG84)
                       </button>
@@ -343,12 +350,12 @@ export default function OrganizerStudioPage() {
             )}
 
             {rankingPreview.length > 0 && (
-              <div className="border-t pt-3 text-xs">
-                <p className="font-bold text-slate-700 mb-2">Prévisualisation du classement (RG76 / RG77)</p>
+              <div className="border-t border-slate-100 pt-3 text-xs">
+                <p className="font-bold text-[#0B1B2B] mb-2">Prévisualisation du classement (RG76 / RG77)</p>
                 {rankingPreview.map((r) => (
-                  <div key={r.participationId} className="flex justify-between border-b py-1">
+                  <div key={r.participationId} className="flex justify-between border-b border-slate-100 py-1.5">
                     <span>#{r.rank} — {r.teamName} ({r.projectTitle})</span>
-                    <span className="font-mono">{r.weightedAverage.toFixed(2)} ({r.juryCompletedCount} jurys)</span>
+                    <span className="font-mono font-semibold text-[#045D2F]">{r.weightedAverage.toFixed(2)} ({r.juryCompletedCount} jurys)</span>
                   </div>
                 ))}
               </div>
@@ -359,3 +366,4 @@ export default function OrganizerStudioPage() {
     </div>
   );
 }
+

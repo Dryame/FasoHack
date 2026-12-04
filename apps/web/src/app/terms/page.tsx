@@ -1,17 +1,22 @@
 'use client';
 
 import React from 'react';
+import { FileText } from 'lucide-react';
 import { useApp } from '../../lib/context/app-context';
-import { Card } from '../../components/ui/primitives';
+import { Card, WorkspaceBanner } from '../../components/ui/primitives';
 
 export default function TermsPage() {
   const { locale, dict } = useApp();
   const isEn = locale === 'en';
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">{dict.legal.termsTitle}</h1>
+    <div className="w-full space-y-6">
+      <WorkspaceBanner
+        eyebrow="Éthique & Règles des compétitions"
+        title={dict.legal.termsTitle}
+        icon={<FileText className="h-7 w-7" />}
+      />
       <Card>
-        <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
+        <div className="space-y-4 text-sm text-slate-700 leading-relaxed max-w-4xl">
           <p>
             {isEn
               ? 'By creating a FasoHack account, participants, jury members, mentors, and client organizations agree to uphold ethical competition rules, intellectual property declarations, and anti-conflict rules (RG33, RG42).'

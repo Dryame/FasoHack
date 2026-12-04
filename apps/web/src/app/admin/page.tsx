@@ -16,7 +16,7 @@ import {
 import { Activity, KeyRound, Lock, ShieldAlert, Users } from 'lucide-react';
 import { useApp } from '../../lib/context/app-context';
 import { getErrorMessage, sdk } from '../../lib/sdk';
-import { Card, FeedbackBanner, StatusBadge } from '../../components/ui/primitives';
+import { Card, FeedbackBanner, StatusBadge, WorkspaceBanner } from '../../components/ui/primitives';
 
 export default function AdminConsolePage() {
   const { locale, dict, user } = useApp();
@@ -111,11 +111,13 @@ export default function AdminConsolePage() {
   const pagedLogs = auditLogs.slice((auditPage - 1) * pageSize, auditPage * pageSize);
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-        <Lock className="h-6 w-6 text-rose-700" aria-hidden="true" />
-        {dict.workspace.adminConsoleTitle}
-      </h1>
+    <div className="w-full space-y-6">
+      <WorkspaceBanner
+        eyebrow="Administration Plateforme (RG02 / §9.5)"
+        title={dict.workspace.adminConsoleTitle}
+        subtitle="Supervision temps réel, télémétrie, gouvernance des accès, modération et journaux d'audit."
+        icon={<Lock className="h-7 w-7" />}
+      />
 
       <FeedbackBanner kind="warning" message={dict.workspace.rg53Notice} />
       {feedback && <FeedbackBanner kind={feedback.kind} message={feedback.text} />}
@@ -130,18 +132,18 @@ export default function AdminConsolePage() {
 
       {metrics && (
         <>
-          <div className="grid gap-3 sm:grid-cols-5 text-sm">
-            <Card title="Utilisateurs"><p className="text-2xl font-bold">{metrics.usersTotal}</p></Card>
-            <Card title="Organisations"><p className="text-2xl font-bold">{metrics.organizationsTotal}</p></Card>
-            <Card title="Hackathons"><p className="text-2xl font-bold">{metrics.hackathonsTotal}</p></Card>
-            <Card title="Participations"><p className="text-2xl font-bold">{metrics.activeParticipations}</p></Card>
-            <Card title="Signalements"><p className="text-2xl font-bold text-rose-700">{metrics.openReports}</p></Card>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 text-sm">
+            <Card title="Utilisateurs"><p className="text-3xl font-black text-[#045D2F]">{metrics.usersTotal}</p></Card>
+            <Card title="Organisations"><p className="text-3xl font-black text-[#0B1B2B]">{metrics.organizationsTotal}</p></Card>
+            <Card title="Hackathons"><p className="text-3xl font-black text-[#0B1B2B]">{metrics.hackathonsTotal}</p></Card>
+            <Card title="Participations"><p className="text-3xl font-black text-[#045D2F]">{metrics.activeParticipations}</p></Card>
+            <Card title="Signalements"><p className="text-3xl font-black text-rose-700">{metrics.openReports}</p></Card>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3 text-xs">
             <Card title="Télémétrie API & BullMQ (ADM-01)">
               <div className="space-y-1.5 text-slate-700">
-                <p><Activity className="inline h-3.5 w-3.5 mr-1 text-emerald-700" />P50 / P95 latence : <strong>{metrics.apiTelemetry?.p50Ms ?? 0} ms / {metrics.apiTelemetry?.p95Ms ?? 0} ms</strong></p>
+                <p><Activity className="inline h-3.5 w-3.5 mr-1 text-[#045D2F]" />P50 / P95 latence : <strong>{metrics.apiTelemetry?.p50Ms ?? 0} ms / {metrics.apiTelemetry?.p95Ms ?? 0} ms</strong></p>
                 <p>Taux 4xx / 5xx : <strong>{metrics.apiTelemetry?.errorRate4xxPct ?? 0}% / {metrics.apiTelemetry?.errorRate5xxPct ?? 0}%</strong></p>
                 <p>Base / Redis / ClamAV : <strong>{metrics.health?.database} / {metrics.health?.redisQueue} / {metrics.health?.clamavEnabled ? 'ON' : 'OFF'}</strong></p>
                 <p>BullMQ (attente / actifs / échecs) : <strong>{metrics.bullmq?.waiting ?? 0} / {metrics.bullmq?.active ?? 0} / {metrics.bullmq?.failed ?? 0}</strong></p>
@@ -181,7 +183,7 @@ export default function AdminConsolePage() {
                   const updated = await sdk.admin.setMaintenanceMode(!maintenance, 'Maintenance en cours', 'Maintenance in progress');
                   setMaintenance(updated.maintenanceMode);
                 }}
-                className={`rounded-md px-3 py-1.5 text-xs font-bold text-white ${maintenance ? 'bg-emerald-700' : 'bg-rose-700'}`}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold text-white ${maintenance ? 'bg-[#045D2F]' : 'bg-rose-700'}`}
               >
                 {maintenance ? 'Désactiver le mode maintenance' : 'Activer le mode maintenance'}
               </button>
@@ -199,7 +201,7 @@ export default function AdminConsolePage() {
                     setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
                   }
                 }}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-4 py-1.5 text-xs font-semibold hover:bg-slate-50"
               >
                 <KeyRound className="h-3.5 w-3.5" />
                 Rotation clés AES-256 (v{metrics?.health?.encryptionKeyVersion ?? 1})
@@ -207,38 +209,38 @@ export default function AdminConsolePage() {
             </div>
 
             {metrics?.operations && (
-              <div className="rounded-md bg-slate-50 p-2.5 text-xs text-slate-600 space-y-1">
+              <div className="rounded-xl bg-[#F4FAF6] border border-[#CDE9D7] p-3 text-xs text-slate-700 space-y-1">
                 <p>Dernier cron : <strong>{metrics.operations.lastSchedulerEvent ? `${metrics.operations.lastSchedulerEvent.action} (${formatOuagadougouDate(metrics.operations.lastSchedulerEvent.createdAt, locale)})` : 'Aucun événement'}</strong></p>
                 <p>Dernière sauvegarde vérifiée : <strong>{metrics.operations.lastBackup ? `${metrics.operations.lastBackup.artifactName} (${formatOuagadougouDate(metrics.operations.lastBackup.recordedAt, locale)})` : 'Non enregistrée'}</strong></p>
               </div>
             )}
 
-            <form onSubmit={handleSuspend} className="space-y-2 border-t pt-3">
-              <div className="flex gap-2">
-                <select aria-label="Type de cible" value={targetKind} onChange={(e) => setTargetKind(e.target.value as 'user' | 'org' | 'hackathon')} className="rounded border px-2 py-1.5 bg-white">
+            <form onSubmit={handleSuspend} className="space-y-2.5 border-t border-slate-100 pt-3">
+              <div className="flex flex-wrap gap-2">
+                <select aria-label="Type de cible" value={targetKind} onChange={(e) => setTargetKind(e.target.value as 'user' | 'org' | 'hackathon')} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm">
                   <option value="hackathon">Hackathon</option>
                   <option value="org">Organisation</option>
                   <option value="user">Utilisateur</option>
                 </select>
-                <input type="text" required aria-label="UUID cible" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="UUID cible" className="flex-1 rounded border px-3 py-1.5 font-mono text-xs" />
+                <input type="text" required aria-label="UUID cible" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="UUID cible" className="flex-1 min-w-[200px] rounded-xl border border-slate-200 px-3 py-1.5 font-mono text-xs" />
               </div>
-              <input type="text" required minLength={5} aria-label="Motif suspension" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motif obligatoire (RG08/RG09/RG67)" className="w-full rounded border px-3 py-1.5" />
+              <input type="text" required minLength={5} aria-label="Motif suspension" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motif obligatoire (RG08/RG09/RG67)" className="w-full rounded-xl border border-slate-200 px-3 py-1.5" />
               <div className="flex gap-2">
-                <button type="submit" className="rounded bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white">
+                <button type="submit" className="rounded-full bg-rose-700 px-4 py-1.5 text-xs font-semibold text-white">
                   Suspendre la cible
                 </button>
-                <button type="button" onClick={handleUnsuspend} className="rounded border px-3 py-1.5 text-xs font-semibold">
+                <button type="button" onClick={handleUnsuspend} className="rounded-full border border-slate-300 px-4 py-1.5 text-xs font-semibold hover:bg-slate-50">
                   Lever la suspension
                 </button>
               </div>
             </form>
 
-            <div className="border-t pt-3 space-y-2 text-xs">
-              <p className="font-bold text-slate-800">Bornes globales fichiers & langues (§11.2 / ADM-09)</p>
+            <div className="border-t border-slate-100 pt-3 space-y-2 text-xs">
+              <p className="font-bold text-[#0B1B2B]">Bornes globales fichiers & langues (§11.2 / ADM-09)</p>
               <div className="grid gap-2 sm:grid-cols-3">
-                <input type="number" min={1} max={20} aria-label="Fichiers max" value={maxFiles} onChange={(e) => setMaxFiles(Number(e.target.value))} className="rounded border px-2 py-1" />
-                <input type="number" min={1} max={100} aria-label="Taille max Mo" value={maxSizeMb} onChange={(e) => setMaxSizeMb(Number(e.target.value))} className="rounded border px-2 py-1" />
-                <input type="text" aria-label="Formats autorisés" value={formatsCsv} onChange={(e) => setFormatsCsv(e.target.value)} className="rounded border px-2 py-1" />
+                <input type="number" min={1} max={20} aria-label="Fichiers max" value={maxFiles} onChange={(e) => setMaxFiles(Number(e.target.value))} className="rounded-xl border border-slate-200 px-3 py-1.5" />
+                <input type="number" min={1} max={100} aria-label="Taille max Mo" value={maxSizeMb} onChange={(e) => setMaxSizeMb(Number(e.target.value))} className="rounded-xl border border-slate-200 px-3 py-1.5" />
+                <input type="text" aria-label="Formats autorisés" value={formatsCsv} onChange={(e) => setFormatsCsv(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-1.5" />
               </div>
               <button
                 type="button"
@@ -255,7 +257,7 @@ export default function AdminConsolePage() {
                     setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
                   }
                 }}
-                className="rounded bg-slate-900 px-3 py-1.5 font-semibold text-white"
+                className="rounded-full bg-[#0B1B2B] px-4 py-1.5 font-semibold text-white"
               >
                 Enregistrer les bornes
               </button>
@@ -266,9 +268,9 @@ export default function AdminConsolePage() {
         <Card title="Signalements (RG53) & Retours utilisateurs (ADM-04)">
           <div className="space-y-4 text-xs">
             <div className="space-y-2">
-              <p className="font-bold text-slate-800 flex items-center gap-1"><ShieldAlert className="h-3.5 w-3.5 text-rose-700" /> Signalements publics ({reports.length})</p>
+              <p className="font-bold text-[#0B1B2B] flex items-center gap-1"><ShieldAlert className="h-3.5 w-3.5 text-rose-700" /> Signalements publics ({reports.length})</p>
               {reports.map((rep) => (
-                <div key={rep.id} className="flex items-center justify-between rounded border p-2">
+                <div key={rep.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-[#FAFCFB] p-2.5">
                   <div>
                     <span className="font-bold">{rep.targetType}</span> — {rep.reason}
                   </div>
@@ -281,7 +283,7 @@ export default function AdminConsolePage() {
                           const updated = await sdk.admin.handleReport(rep.id, ContentReportStatus.ACTIONED, true);
                           setReports((prev) => prev.map((x) => (x.id === rep.id ? updated : x)));
                         }}
-                        className="rounded bg-rose-700 px-2 py-1 text-white"
+                        className="rounded-full bg-rose-700 px-3 py-1 font-semibold text-white"
                       >
                         Masquer cible
                       </button>
@@ -291,13 +293,13 @@ export default function AdminConsolePage() {
               ))}
             </div>
 
-            <div className="border-t pt-3 space-y-2">
-              <p className="font-bold text-slate-800">Retours utilisateurs ({feedbacks.length})</p>
+            <div className="border-t border-slate-100 pt-3 space-y-2">
+              <p className="font-bold text-[#0B1B2B]">Retours utilisateurs ({feedbacks.length})</p>
               {feedbacks.length === 0 ? (
                 <p className="text-slate-500">Aucun retour enregistré.</p>
               ) : (
                 feedbacks.slice(0, 8).map((fb) => (
-                  <div key={fb.id} className="flex items-center justify-between rounded border p-2">
+                  <div key={fb.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-[#FAFCFB] p-2.5">
                     <div>
                       <span className="font-bold">[{fb.category}]</span> {fb.message}
                     </div>
@@ -310,7 +312,7 @@ export default function AdminConsolePage() {
                             const updated = await sdk.admin.handleFeedback(fb.id, 'RESOLVED');
                             setFeedbacks((prev) => prev.map((x) => (x.id === fb.id ? updated : x)));
                           }}
-                          className="rounded bg-emerald-700 px-2 py-1 text-white"
+                          className="rounded-full bg-[#045D2F] px-3 py-1 font-semibold text-white"
                         >
                           Résoudre
                         </button>
@@ -321,7 +323,7 @@ export default function AdminConsolePage() {
               )}
             </div>
 
-            <div className="border-t pt-2">
+            <div className="border-t border-slate-100 pt-2">
               <p className="font-bold text-slate-700 mb-1">Vue v_project_moderation_metadata ({projectMeta.length}) :</p>
               {projectMeta.slice(0, 5).map((pm) => (
                 <p key={pm.id} className="text-slate-600">• {pm.title} ({pm.visibility})</p>
@@ -333,22 +335,22 @@ export default function AdminConsolePage() {
 
       <Card title="Gestion des comptes & Réinitialisation forcée (ADM-06)">
         <div className="space-y-3 text-xs">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               type="text"
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
               placeholder="Rechercher par prénom ou nom..."
-              className="flex-1 rounded border px-3 py-1.5"
+              className="flex-1 min-w-[220px] rounded-xl border border-slate-200 px-3.5 py-2"
             />
-            <button type="button" onClick={loadUsers} className="rounded bg-slate-900 px-3 py-1.5 font-semibold text-white">
+            <button type="button" onClick={loadUsers} className="rounded-full bg-[#0B1B2B] px-4 py-2 font-semibold text-white">
               <Users className="inline h-3.5 w-3.5 mr-1" />
               Rechercher
             </button>
           </div>
           <div className="space-y-1.5">
             {usersList.slice(0, 12).map((u) => (
-              <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
+              <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2">
                 <div>
                   <span className="font-bold">
                     {u.profile ? `${u.profile.firstName} ${u.profile.lastName}` : u.id}
@@ -368,7 +370,7 @@ export default function AdminConsolePage() {
                           setFeedback({ kind: 'error', text: getErrorMessage(err, dict.common.errorGeneric) });
                         }
                       }}
-                      className="rounded border border-slate-300 px-2.5 py-1 font-semibold hover:bg-slate-100"
+                      className="rounded-full border border-slate-300 px-3 py-1 font-semibold hover:bg-slate-100"
                     >
                       Forcer reset MDP
                     </button>
@@ -383,16 +385,16 @@ export default function AdminConsolePage() {
       <Card title="Journaux d’audit système (ADM-07)">
         <div className="space-y-3 text-xs">
           <div className="flex flex-wrap gap-2">
-            <input type="text" aria-label="Filtrer par action" value={auditAction} onChange={(e) => setAuditAction(e.target.value)} placeholder="Action (ex: HACKATHON_CREATED)" className="rounded border px-2.5 py-1" />
-            <input type="text" aria-label="Filtrer par type cible" value={auditTargetType} onChange={(e) => setAuditTargetType(e.target.value)} placeholder="Cible (ex: Hackathon, User)" className="rounded border px-2.5 py-1" />
-            <button type="button" onClick={loadLogs} className="rounded bg-slate-900 px-3 py-1 font-semibold text-white">
+            <input type="text" aria-label="Filtrer par action" value={auditAction} onChange={(e) => setAuditAction(e.target.value)} placeholder="Action (ex: HACKATHON_CREATED)" className="rounded-xl border border-slate-200 px-3 py-1.5" />
+            <input type="text" aria-label="Filtrer par type cible" value={auditTargetType} onChange={(e) => setAuditTargetType(e.target.value)} placeholder="Cible (ex: Hackathon, User)" className="rounded-xl border border-slate-200 px-3 py-1.5" />
+            <button type="button" onClick={loadLogs} className="rounded-full bg-[#0B1B2B] px-4 py-1.5 font-semibold text-white">
               {dict.common.filter}
             </button>
           </div>
 
           <div className="space-y-1">
             {pagedLogs.map((log) => (
-              <div key={log.id} className="flex items-center justify-between border-b py-1.5">
+              <div key={log.id} className="flex items-center justify-between border-b border-slate-100 py-1.5">
                 <span><strong>{log.action}</strong> — {log.targetType} ({log.targetId ?? '—'})</span>
                 <span className="text-slate-500">{formatOuagadougouDate(log.createdAt, locale)}</span>
               </div>
@@ -401,11 +403,11 @@ export default function AdminConsolePage() {
 
           {totalAuditPages > 1 && (
             <div className="flex items-center justify-between pt-2">
-              <button type="button" disabled={auditPage <= 1} onClick={() => setAuditPage((p) => p - 1)} className="rounded border px-2.5 py-1 disabled:opacity-40">
+              <button type="button" disabled={auditPage <= 1} onClick={() => setAuditPage((p) => p - 1)} className="rounded-full border px-3 py-1 disabled:opacity-40">
                 {dict.common.previous}
               </button>
               <span>{dict.common.pageLabel} {auditPage} / {totalAuditPages}</span>
-              <button type="button" disabled={auditPage >= totalAuditPages} onClick={() => setAuditPage((p) => p + 1)} className="rounded border px-2.5 py-1 disabled:opacity-40">
+              <button type="button" disabled={auditPage >= totalAuditPages} onClick={() => setAuditPage((p) => p + 1)} className="rounded-full border px-3 py-1 disabled:opacity-40">
                 {dict.common.next}
               </button>
             </div>
@@ -415,3 +417,4 @@ export default function AdminConsolePage() {
     </div>
   );
 }
+

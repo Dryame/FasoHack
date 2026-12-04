@@ -3,33 +3,44 @@
 @tailwind utilities;
 
 :root {
-  --fh-green: #045d2f;
-  --fh-green-dark: #023b1e;
-  --fh-amber: #f5b700;
-  --fh-ink: #0b1b2b;
-  --fh-canvas: #f4faf6;
-}
-
-body {
-  background-color: var(--fh-canvas);
-  color: var(--fh-ink);
-}
-
-.hero-image-fade {
-  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.8) 18%, black 38%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.8) 18%, black 38%);
-}
-
-@media (max-width: 1023px) {
-  .hero-image-fade {
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
+  --faso-green: #045D2F;
+  --faso-green-dark: #023B1E;
+  --faso-gold: #F5B700;
+  --faso-ink: #0B1B2B;
+  --faso-surface: #F4FAF6;
 }
 
 @layer base {
-  *:focus-visible {
-    outline: 2px solid #045d2f;
+  html,
+  body {
+    min-height: 100%;
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    background-color: var(--faso-surface);
+    color: var(--faso-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid #045D2F;
     outline-offset: 2px;
   }
 }
